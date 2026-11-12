@@ -107,68 +107,74 @@
     "poolmatched_seed42": {
       "arm": "poolmatched",
       "seed": 42,
-      "status": "pending retrain",
+      "status": "present",
       "path": "results/reward_model_poolmatched_seed42",
-      "machine": null,
-      "weights_file": null,
-      "sha256": null,
-      "has_training_args": null,
-      "training_args_seed": null
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "7c81d8d54e71789e7bf8adffa1dc49a043ad4680c02225db7430168cdcb67898",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/retrain_sha256.txt."
     },
     "poolmatched_seed0": {
       "arm": "poolmatched",
       "seed": 0,
-      "status": "pending retrain",
+      "status": "present",
       "path": "results/reward_model_poolmatched_seed0",
-      "machine": null,
-      "weights_file": null,
-      "sha256": null,
-      "has_training_args": null,
-      "training_args_seed": null
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "d94f9e4e1704cea25237010bb18915bf90a3414d82be930df2528623a9a0c902",
+      "has_training_args": true,
+      "training_args_seed": 0,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/retrain_sha256.txt."
     },
     "poolmatched_seed1": {
       "arm": "poolmatched",
       "seed": 1,
-      "status": "pending retrain",
+      "status": "present",
       "path": "results/reward_model_poolmatched_seed1",
-      "machine": null,
-      "weights_file": null,
-      "sha256": null,
-      "has_training_args": null,
-      "training_args_seed": null
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "c4b4eeeaa6bad381c31cfe20b3167cd791a5250dfb186e4e61ae98658f781aad",
+      "has_training_args": true,
+      "training_args_seed": 1,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/retrain_sha256.txt."
     },
     "reweight_seed42": {
       "arm": "reweight",
       "seed": 42,
-      "status": "pending retrain",
+      "status": "present",
       "path": "results/reward_model_reweight_seed42",
-      "machine": null,
-      "weights_file": null,
-      "sha256": null,
-      "has_training_args": null,
-      "training_args_seed": null
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "fb6b002d6016e5ed4b08d87289a5b01259becdcef2da904b8725da11dfbd7d6a",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/retrain_sha256.txt."
     },
     "reweight_seed0": {
       "arm": "reweight",
       "seed": 0,
-      "status": "pending retrain",
+      "status": "present",
       "path": "results/reward_model_reweight_seed0",
-      "machine": null,
-      "weights_file": null,
-      "sha256": null,
-      "has_training_args": null,
-      "training_args_seed": null
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "4870bb946efc1f75f3f24d79919309b9a7e272c41a1d80fa8650430bc06c4b0e",
+      "has_training_args": true,
+      "training_args_seed": 0,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/retrain_sha256.txt."
     },
     "reweight_seed1": {
       "arm": "reweight",
       "seed": 1,
-      "status": "pending retrain",
+      "status": "present",
       "path": "results/reward_model_reweight_seed1",
-      "machine": null,
-      "weights_file": null,
-      "sha256": null,
-      "has_training_args": null,
-      "training_args_seed": null
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "0c3fbfb45abfd4b8cf2a567f4e2db5bf222d21c5d44eafd1363bce9a977b95b1",
+      "has_training_args": true,
+      "training_args_seed": 1,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/retrain_sha256.txt."
     }
   },
   "excluded": [
@@ -182,5 +188,6 @@
       "sha256": null,
       "reason": "Empty directory, no weights."
     }
-  ]
+  ],
+  "updated": "2026-11-12T23:01:11+00:00"
 }
