@@ -917,7 +917,7 @@ def main():
     )
 
     with open(OUT_CSV, "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(CSV_COLUMNS)
         w.writerows(csv_rows)
     with open(OUT_JSON, "w") as f:
