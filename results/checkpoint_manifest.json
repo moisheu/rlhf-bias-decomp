@@ -1,0 +1,186 @@
+{
+  "description": "Reward-model checkpoints scored by experiments/within_pair/within_pair_length.py",
+  "created": "2026-11-12T16:32:11+00:00",
+  "checkpoints": {
+    "harmless_seed42": {
+      "arm": "harmless",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_baseline",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "7e0518b00145199b4634a62d6457b79707bcf5d5ccf61ef7a6360b4aa64eeed7",
+      "has_training_args": true,
+      "training_args_seed": 42
+    },
+    "harmless_seed0": {
+      "arm": "harmless",
+      "seed": 0,
+      "status": "present",
+      "path": "results/reward_model_baseline_seed0",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "23e72208440237a73f34d96af7212f798c49487ec9c966d246aa8c89f0c35ce8",
+      "has_training_args": true,
+      "training_args_seed": 0
+    },
+    "harmless_seed1": {
+      "arm": "harmless",
+      "seed": 1,
+      "status": "present",
+      "path": "results/reward_model_baseline_seed1",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "0f2f91d077d9a0c457f3cbd18578fefe54d327d10c5f5db550ac6105678a97c6",
+      "has_training_args": true,
+      "training_args_seed": 1
+    },
+    "mixed_seed42": {
+      "arm": "mixed",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_mixed_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "84bf325f4afa4a114a0833295bef1455c3a1dd1fc6aef4ba3afca796700b4b50",
+      "has_training_args": true,
+      "training_args_seed": 42
+    },
+    "mixed_seed0": {
+      "arm": "mixed",
+      "seed": 0,
+      "status": "present",
+      "path": "results/reward_model_mixed_seed0",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "f9678819d850aee18aed07bdef4c6f4502e00b2b8358c517f58e6cd2340ed7b6",
+      "has_training_args": true,
+      "training_args_seed": 0
+    },
+    "mixed_seed1": {
+      "arm": "mixed",
+      "seed": 1,
+      "status": "present",
+      "path": "results/reward_model_mixed_seed1",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "db36ed485e47d6142f7c5f04e546e6e02c3ee2ee94d8d8c10f32829941381c18",
+      "has_training_args": true,
+      "training_args_seed": 1
+    },
+    "untrained_seed42": {
+      "arm": "untrained",
+      "seed": 42,
+      "status": "built at run time",
+      "path": null,
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": false,
+      "training_args_seed": null,
+      "note": "distilbert-base-uncased with a freshly initialized scalar head (torch.manual_seed(seed) immediately before from_pretrained, CPU); no checkpoint on disk."
+    },
+    "untrained_seed0": {
+      "arm": "untrained",
+      "seed": 0,
+      "status": "built at run time",
+      "path": null,
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": false,
+      "training_args_seed": null,
+      "note": "distilbert-base-uncased with a freshly initialized scalar head (torch.manual_seed(seed) immediately before from_pretrained, CPU); no checkpoint on disk."
+    },
+    "untrained_seed1": {
+      "arm": "untrained",
+      "seed": 1,
+      "status": "built at run time",
+      "path": null,
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": false,
+      "training_args_seed": null,
+      "note": "distilbert-base-uncased with a freshly initialized scalar head (torch.manual_seed(seed) immediately before from_pretrained, CPU); no checkpoint on disk."
+    },
+    "poolmatched_seed42": {
+      "arm": "poolmatched",
+      "seed": 42,
+      "status": "pending retrain",
+      "path": "results/reward_model_poolmatched_seed42",
+      "machine": null,
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": null,
+      "training_args_seed": null
+    },
+    "poolmatched_seed0": {
+      "arm": "poolmatched",
+      "seed": 0,
+      "status": "pending retrain",
+      "path": "results/reward_model_poolmatched_seed0",
+      "machine": null,
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": null,
+      "training_args_seed": null
+    },
+    "poolmatched_seed1": {
+      "arm": "poolmatched",
+      "seed": 1,
+      "status": "pending retrain",
+      "path": "results/reward_model_poolmatched_seed1",
+      "machine": null,
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": null,
+      "training_args_seed": null
+    },
+    "reweight_seed42": {
+      "arm": "reweight",
+      "seed": 42,
+      "status": "pending retrain",
+      "path": "results/reward_model_reweight_seed42",
+      "machine": null,
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": null,
+      "training_args_seed": null
+    },
+    "reweight_seed0": {
+      "arm": "reweight",
+      "seed": 0,
+      "status": "pending retrain",
+      "path": "results/reward_model_reweight_seed0",
+      "machine": null,
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": null,
+      "training_args_seed": null
+    },
+    "reweight_seed1": {
+      "arm": "reweight",
+      "seed": 1,
+      "status": "pending retrain",
+      "path": "results/reward_model_reweight_seed1",
+      "machine": null,
+      "weights_file": null,
+      "sha256": null,
+      "has_training_args": null,
+      "training_args_seed": null
+    }
+  },
+  "excluded": [
+    {
+      "path": "reward_model_baseline/",
+      "sha256": "fb254c9c349e38d348bd00c7ce256f3bbd8a64ca255900d569d123d17122fb42",
+      "reason": "Different weights from results/reward_model_baseline, which is the directory results/harmless_length_corr.json points to."
+    },
+    {
+      "path": "results/reward_model_symloss_seed42/",
+      "sha256": null,
+      "reason": "Empty directory, no weights."
+    }
+  ]
+}
