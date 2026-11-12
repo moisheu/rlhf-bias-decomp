@@ -81,7 +81,7 @@ def build_eval_records(tokenizer):
 
     records = []
     n_dropped = 0
-    for row in eval_ds:
+    for i, row in enumerate(eval_ds):
         chosen = row["chosen"]
         rejected = row["rejected"]
         chosen_eos = chosen if chosen.endswith(eos) else chosen + eos
@@ -105,6 +105,7 @@ def build_eval_records(tokenizer):
 
         records.append(
             {
+                "row_idx": i,
                 "chosen_text": chosen_eos,
                 "rejected_text": rejected_eos,
                 "seqlen_chosen": len(chosen_ids),

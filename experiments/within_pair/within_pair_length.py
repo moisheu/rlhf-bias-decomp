@@ -1,0 +1,950 @@
+"""
+Within-pair length metrics for trained and untrained reward models.
+
+For each model, scores the chosen and the rejected response of every pair in
+the fixed benchmark eval set (n=1000, seed=42, HH-RLHF test split; pairs with a
+sequence over 512 tokens are dropped, as in the trained runs' eval) and relates
+the within-pair score margin to the within-pair response-length difference:
+
+    margin = score_chosen - score_rejected
+    dlen   = rlen_chosen  - rlen_rejected     (response-only token counts)
+
+Both responses of a pair share one prompt, so anything that depends only on the
+prompt cancels in these differences. The pooled length-score Pearson r used by
+experiments/decomposition/eval_length_correlation.py is recomputed alongside
+and compared with the committed value for the same model, as a check that the
+same checkpoint and scoring path are in use.
+
+Eval-record construction, scoring, Pearson r and device selection are imported
+from experiments.decomposition.eval_length_correlation, not reimplemented.
+Untrained models are built as in experiments/untrained_length_baseline.py:
+torch.manual_seed(seed) immediately before from_pretrained, scored on CPU.
+
+Each eval pair is tagged with its HH-RLHF subset by exact-match lookup,
+sha1(chosen + "\\x00" + rejected) -> subset, over the four subsets' test
+splits (same key function and tie-break order as
+experiments/decomposition/build_subset_tags.py).
+
+Uncertainty: 1,000 bootstrap resamples of pairs. The resample indices are drawn
+once and reused for every model, so differences between models are paired.
+Per-subset intervals resample within that subset's pairs.
+
+Outputs (no response text in any of them):
+    results/eval_subset_tags_seed42.json   row_idx -> subset, composition
+    results/within_pair_scores.csv         per-model, per-pair scores and lengths
+    results/within_pair_length.json        metrics, intervals, per-arm summary
+    results/within_pair_length.png         r_within per model (needs matplotlib)
+    --tables-md PATH                       optional markdown tables rendered
+                                           from the JSON
+
+Run from the repo root:
+    python -m experiments.within_pair.within_pair_length \
+        [--only LABEL ...] [--tables-md PATH]
+"""
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+import numpy as np
+import torch
+from datasets import load_dataset
+from scipy.stats import spearmanr
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+from experiments.decomposition.build_subset_tags import key_of
+from experiments.decomposition.eval_length_correlation import (
+    EVAL_N,
+    EVAL_SEED,
+    build_eval_records,
+    get_device,
+    pearson,
+    score_texts,
+)
+from src.data_utils import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset
+
+BASE_MODEL = "distilbert-base-uncased"
+SEEDS = [42, 0, 1]
+
+BOOT_N = 1000
+BOOT_SEED = 20261023
+
+# Reproduction check against committed accuracy / r_pooled (absolute difference).
+TOL_OK = 0.002
+TOL_FLAG = 0.01
+UNTRAINED_TOL = 1e-6
+
+OUT_TAGS = "results/eval_subset_tags_seed42.json"
+OUT_CSV = "results/within_pair_scores.csv"
+OUT_JSON = "results/within_pair_length.json"
+OUT_PNG = "results/within_pair_length.png"
+MANIFEST = "results/checkpoint_manifest.json"
+
+# arm -> checkpoint directory per seed (None = built in memory) and the
+# committed results file holding that arm's accuracy / r_pooled.
+ARMS = {
+    "harmless": {
+        "dirs": {
+            42: "results/reward_model_baseline",
+            0: "results/reward_model_baseline_seed0",
+            1: "results/reward_model_baseline_seed1",
+        },
+        "committed": "results/harmless_length_corr.json",
+    },
+    "mixed": {
+        "dirs": {s: f"results/reward_model_mixed_seed{s}" for s in SEEDS},
+        "committed": "results/phase3_length_corr.json",
+    },
+    # poolmatched and reweight are both trained on the fixed seed-42 mixed pool
+    # (poolmatched without weights, reweight with per-pair importance weights).
+    "poolmatched": {
+        "dirs": {s: f"results/reward_model_poolmatched_seed{s}" for s in SEEDS},
+        "committed": "results/retrain_length_corr.json",
+    },
+    "reweight": {
+        "dirs": {s: f"results/reward_model_reweight_seed{s}" for s in SEEDS},
+        "committed": "results/retrain_length_corr.json",
+    },
+    "untrained": {
+        "dirs": None,
+        "committed": "results/untrained_length_correlation.json",
+    },
+}
+ARM_ORDER = ["harmless", "mixed", "poolmatched", "reweight", "untrained"]
+
+# Metrics that get a bootstrap interval, and metrics in the per-arm summary.
+CI_METRICS = ["accuracy", "r_within", "rho_within", "longer_wins_rate", "length_gap"]
+SUMMARY_METRICS = [
+    "accuracy",
+    "r_within",
+    "rho_within",
+    "longer_wins_rate",
+    "acc_longer_chosen",
+    "acc_shorter_chosen",
+    "length_gap",
+    "r_pooled",
+]
+
+CSV_COLUMNS = [
+    "label",
+    "arm",
+    "seed",
+    "row_idx",
+    "subset",
+    "rlen_chosen",
+    "rlen_rejected",
+    "score_chosen",
+    "score_rejected",
+]
+
+
+# --------------------------------------------------------------------------
+# Model list
+# --------------------------------------------------------------------------
+
+def all_model_entries():
+    entries = []
+    for arm in ARM_ORDER:
+        cfg = ARMS[arm]
+        for seed in SEEDS:
+            entries.append(
+                {
+                    "label": f"{arm}_seed{seed}",
+                    "arm": arm,
+                    "seed": seed,
+                    "path": None if cfg["dirs"] is None else cfg["dirs"][seed],
+                }
+            )
+    return entries
+
+
+def weights_file(model_dir):
+    for name in ("model.safetensors", "pytorch_model.bin"):
+        path = os.path.join(model_dir, name)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_committed(arm):
+    """label -> committed {"accuracy", "r_pooled"} for one arm.
+
+    The untrained file stores only pooled r per seed, so accuracy is None there.
+    """
+    with open(ARMS[arm]["committed"]) as f:
+        data = json.load(f)
+    if arm == "untrained":
+        return {
+            f"untrained_seed{seed}": {"accuracy": None, "r_pooled": v["pooled_r"]}
+            for seed, v in data.items()
+        }
+    return {r["label"]: {"accuracy": r["accuracy"], "r_pooled": r["r_pooled"]} for r in data}
+
+
+def manifest_sha256(label):
+    """sha256 recorded for a label in the checkpoint manifest, if there is one."""
+    if not os.path.isfile(MANIFEST):
+        return None
+    with open(MANIFEST) as f:
+        manifest = json.load(f)
+    return manifest.get("checkpoints", {}).get(label, {}).get("sha256")
+
+
+def code_commit():
+    """HEAD sha, with '-dirty' appended if the code this run used differs from HEAD."""
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    paths = [
+        "experiments/within_pair/within_pair_length.py",
+        "experiments/decomposition/eval_length_correlation.py",
+        "experiments/decomposition/build_subset_tags.py",
+        "src/data_utils.py",
+    ]
+    dirty = False
+    for p in paths:
+        tracked = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", p], capture_output=True
+        ).returncode == 0
+        changed = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", p]).returncode != 0
+        if not tracked or changed:
+            dirty = True
+    return sha + ("-dirty" if dirty else "")
+
+
+# --------------------------------------------------------------------------
+# Eval-set subset tags
+# --------------------------------------------------------------------------
+
+def build_subset_tags(eval_ds):
+    """Tag each eval row with its HH-RLHF subset by exact-match hash lookup."""
+    lookup = {}
+    cross_keys = set()
+    cross_subset_collisions = 0
+    within_subset_dupes = 0
+    subset_sizes = {}
+    for subset in HH_RLHF_SUBSETS:  # canonical order = collision tie-break
+        ds = load_dataset("Anthropic/hh-rlhf", data_dir=subset, split="test")
+        subset_sizes[subset] = len(ds)
+        for chosen, rejected in zip(ds["chosen"], ds["rejected"]):
+            k = key_of(chosen, rejected)
+            if k in lookup:
+                if lookup[k] != subset:
+                    cross_subset_collisions += 1  # keep first (earlier subset)
+                    cross_keys.add(k)
+                else:
+                    within_subset_dupes += 1
+                continue
+            lookup[k] = subset
+
+    tags = []
+    unmatched_rows = []
+    collision_rows = []
+    for i, (chosen, rejected) in enumerate(zip(eval_ds["chosen"], eval_ds["rejected"])):
+        k = key_of(chosen, rejected)
+        subset = lookup.get(k)
+        if subset is None:
+            unmatched_rows.append(i)
+        elif k in cross_keys:
+            collision_rows.append(i)
+        tags.append(subset)
+
+    return {
+        "tags": tags,
+        "unmatched_rows": unmatched_rows,
+        "cross_subset_collision_rows": collision_rows,
+        "lookup_cross_subset_collisions": cross_subset_collisions,
+        "lookup_within_subset_dupes": within_subset_dupes,
+        "subset_sizes": subset_sizes,
+    }
+
+
+def composition(subsets):
+    n = len(subsets)
+    out = {}
+    for s in HH_RLHF_SUBSETS:
+        c = sum(1 for x in subsets if x == s)
+        out[s] = {"n": c, "frac": c / n if n else None}
+    return out
+
+
+# --------------------------------------------------------------------------
+# Metrics
+# --------------------------------------------------------------------------
+
+def spearman(x, y):
+    if len(x) < 2 or np.all(x == x[0]) or np.all(y == y[0]):
+        return float("nan")
+    return float(spearmanr(x, y).statistic)
+
+
+def core_metrics(margin, dlen):
+    """Metrics that depend only on per-pair margin and length difference."""
+    correct = margin > 0
+    longer = dlen > 0   # the chosen response is the longer one
+    shorter = dlen < 0  # the chosen response is the shorter one
+    used = (dlen != 0) & (margin != 0)
+    acc_longer = float(correct[longer].mean()) if longer.any() else float("nan")
+    acc_shorter = float(correct[shorter].mean()) if shorter.any() else float("nan")
+    if used.any():
+        longer_wins = float((np.sign(margin[used]) == np.sign(dlen[used])).mean())
+    else:
+        longer_wins = float("nan")
+    return {
+        "accuracy": float(correct.mean()) if len(margin) else float("nan"),
+        "r_within": pearson(margin, dlen),
+        "rho_within": spearman(margin, dlen),
+        "longer_wins_rate": longer_wins,
+        "acc_longer_chosen": acc_longer,
+        "acc_shorter_chosen": acc_shorter,
+        "length_gap": acc_longer - acc_shorter,
+    }
+
+
+def draw_bootstrap_indices(subset_of_pair):
+    """Resample indices into the kept-pair arrays, drawn once for all models.
+
+    Draw order from the single generator: the overall resamples first, then one
+    block per subset in HH_RLHF_SUBSETS order (each resampling within that
+    subset's pairs).
+    """
+    rng = np.random.default_rng(BOOT_SEED)
+    n = len(subset_of_pair)
+    idx = {"overall": rng.integers(0, n, size=(BOOT_N, n))}
+    for s in HH_RLHF_SUBSETS:
+        pos = np.flatnonzero(subset_of_pair == s)
+        if len(pos) == 0:
+            continue
+        idx[s] = pos[rng.integers(0, len(pos), size=(BOOT_N, len(pos)))]
+    return idx
+
+
+def metric_block(arr, pos, boot_idx):
+    """Point estimates and percentile 95% intervals for the pairs at `pos`."""
+    margin, dlen = arr["margin"], arr["dlen"]
+    m, d = margin[pos], dlen[pos]
+    point = core_metrics(m, d)
+
+    boots = {k: np.empty(BOOT_N) for k in CI_METRICS}
+    for b in range(BOOT_N):
+        bm = core_metrics(margin[boot_idx[b]], dlen[boot_idx[b]])
+        for k in CI_METRICS:
+            boots[k][b] = bm[k]
+
+    def with_ci(k, n):
+        vals = boots[k]
+        ok = ~np.isnan(vals)
+        out = {"value": point[k], "ci": [None, None], "n": int(n)}
+        if ok.any():
+            lo, hi = np.percentile(vals[ok], [2.5, 97.5])
+            out["ci"] = [float(lo), float(hi)]
+        if not ok.all():
+            out["n_boot_valid"] = int(ok.sum())
+        return out
+
+    n = len(pos)
+    n_longer = int((d > 0).sum())
+    n_shorter = int((d < 0).sum())
+    used = (d != 0) & (m != 0)
+
+    longer_wins = with_ci("longer_wins_rate", used.sum())
+    longer_wins["n_excluded_dlen_zero"] = int((d == 0).sum())
+    longer_wins["n_excluded_margin_zero"] = int(((m == 0) & (d != 0)).sum())
+
+    return {
+        "n_pairs": n,
+        "accuracy": with_ci("accuracy", n),
+        "r_within": with_ci("r_within", n),
+        "rho_within": with_ci("rho_within", n),
+        "longer_wins_rate": longer_wins,
+        "acc_longer_chosen": point["acc_longer_chosen"],
+        "n_longer_chosen": n_longer,
+        "acc_shorter_chosen": point["acc_shorter_chosen"],
+        "n_shorter_chosen": n_shorter,
+        "length_gap": with_ci("length_gap", n_longer + n_shorter),
+        "r_pooled": pearson(
+            np.concatenate([arr["rlen_chosen"][pos], arr["rlen_rejected"][pos]]),
+            np.concatenate([arr["score_chosen"][pos], arr["score_rejected"][pos]]),
+        ),
+    }
+
+
+def metric_value(block, key):
+    v = block[key]
+    v = v["value"] if isinstance(v, dict) else v
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return None
+    return v
+
+
+def summarize_arms(models, subsets_present):
+    """Per arm and metric: mean, min and max over that arm's seeds."""
+
+    def agg(blocks):
+        out = {}
+        for k in SUMMARY_METRICS:
+            vals = [v for v in (metric_value(b, k) for b in blocks) if v is not None]
+            if vals:
+                out[k] = {"mean": float(np.mean(vals)), "min": min(vals), "max": max(vals)}
+            else:
+                out[k] = {"mean": None, "min": None, "max": None}
+        return out
+
+    arms = {}
+    for arm in ARM_ORDER:
+        ms = [m for m in models if m["arm"] == arm and m["overall"] is not None]
+        if not ms:
+            continue
+        arms[arm] = {
+            "seeds": [m["seed"] for m in ms],
+            "overall": agg([m["overall"] for m in ms]),
+            "by_subset": {
+                s: agg([m["by_subset"][s] for m in ms]) for s in subsets_present
+            },
+        }
+    return arms
+
+
+# --------------------------------------------------------------------------
+# Scoring
+# --------------------------------------------------------------------------
+
+def record_signature(records):
+    return [
+        (
+            r["row_idx"],
+            r["rlen_chosen"],
+            r["rlen_rejected"],
+            r["chosen_text"],
+            r["rejected_text"],
+        )
+        for r in records
+    ]
+
+
+def score_model(entry, ref_signature):
+    """Score one model on the eval pairs.
+
+    Returns (per-pair arrays, device name, n_dropped, accuracy, r_pooled).
+    """
+    if entry["arm"] == "untrained":
+        device = torch.device("cpu")
+        tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
+        if tokenizer.eos_token is None:
+            tokenizer.eos_token = tokenizer.sep_token
+        records, n_dropped = build_eval_records(tokenizer)
+        # Seed immediately before model creation so the random scalar head is
+        # the thing under seed control.
+        torch.manual_seed(entry["seed"])
+        model = AutoModelForSequenceClassification.from_pretrained(BASE_MODEL, num_labels=1)
+    else:
+        device = get_device()
+        tokenizer = AutoTokenizer.from_pretrained(entry["path"])
+        if tokenizer.eos_token is None:
+            tokenizer.eos_token = tokenizer.sep_token
+        records, n_dropped = build_eval_records(tokenizer)
+        model = AutoModelForSequenceClassification.from_pretrained(entry["path"])
+    model.eval()
+    model.to(device)
+
+    if record_signature(records) != ref_signature:
+        raise RuntimeError(
+            f"{entry['label']}: eval records differ from the reference records "
+            "(different tokenizer?); per-pair alignment across models would break."
+        )
+
+    chosen_scores = score_texts([r["chosen_text"] for r in records], tokenizer, model, device)
+    rejected_scores = score_texts([r["rejected_text"] for r in records], tokenizer, model, device)
+
+    arr = {
+        "score_chosen": np.asarray(chosen_scores, dtype=float),
+        "score_rejected": np.asarray(rejected_scores, dtype=float),
+        "rlen_chosen": np.asarray([r["rlen_chosen"] for r in records], dtype=float),
+        "rlen_rejected": np.asarray([r["rlen_rejected"] for r in records], dtype=float),
+    }
+    arr["margin"] = arr["score_chosen"] - arr["score_rejected"]
+    arr["dlen"] = arr["rlen_chosen"] - arr["rlen_rejected"]
+
+    # Same computation as eval_length_correlation.evaluate_checkpoint.
+    diffs = np.array(chosen_scores) - np.array(rejected_scores)
+    accuracy = float((diffs > 0).mean())
+    r_pooled = pearson(
+        [r["rlen_chosen"] for r in records] + [r["rlen_rejected"] for r in records],
+        chosen_scores + rejected_scores,
+    )
+    del model
+    return arr, str(device), n_dropped, accuracy, r_pooled
+
+
+def reproduction(entry, accuracy, r_pooled, committed):
+    acc_c = committed["accuracy"]
+    r_c = committed["r_pooled"]
+    acc_diff = None if acc_c is None else abs(accuracy - acc_c)
+    r_diff = abs(r_pooled - r_c)
+    diffs = [d for d in (acc_diff, r_diff) if d is not None]
+    worst = max(diffs)
+    if math.isnan(worst) or worst > TOL_FLAG:
+        status = "stop"
+    elif worst > TOL_OK:
+        status = "flag"
+    else:
+        status = "ok"
+    repro = {
+        "accuracy": accuracy,
+        "accuracy_committed": acc_c,
+        "accuracy_abs_diff": acc_diff,
+        "r_pooled": r_pooled,
+        "r_pooled_committed": r_c,
+        "r_pooled_abs_diff": r_diff,
+        "status": status,
+    }
+    if entry["arm"] == "untrained":
+        repro["r_pooled_within_1e-6"] = bool(r_diff <= UNTRAINED_TOL)
+    return repro
+
+
+# --------------------------------------------------------------------------
+# Output helpers
+# --------------------------------------------------------------------------
+
+def clean(obj):
+    """Replace NaN with None so the JSON is strict."""
+    if isinstance(obj, dict):
+        return {k: clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [clean(v) for v in obj]
+    if isinstance(obj, float) and math.isnan(obj):
+        return None
+    return obj
+
+
+def fnum(v, signed=False):
+    if v is None:
+        return "n/a"
+    return f"{v:+.4f}" if signed else f"{v:.4f}"
+
+
+SIGNED = {"r_within", "rho_within", "length_gap", "r_pooled"}
+TABLE_METRICS = ["accuracy", "r_within", "rho_within", "longer_wins_rate", "length_gap", "r_pooled"]
+
+
+def render_tables(payload):
+    """Markdown tables rendered from the results JSON."""
+    lines = []
+    add = lines.append
+    ev = payload["eval"]
+
+    add("# Within-pair length metrics")
+    add("")
+    add(f"Generated from `{OUT_JSON}` (code `{payload['code_commit']}`, created {payload['created']}).")
+    add(f"Eval pairs kept: {ev['n_pairs']}; dropped over max length: {ev['n_dropped']}.")
+    add(f"Bootstrap: {payload['bootstrap']['n']} paired resamples, percentile 95% intervals.")
+    add("")
+
+    add("## Reproduction of committed values")
+    add("")
+    add("| Model | Device | accuracy | committed | abs diff | r_pooled | committed | abs diff | Status |")
+    add("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    for m in payload["models"]:
+        r = m["repro"]
+        add(
+            f"| {m['label']} | {m['device']} | {fnum(r['accuracy'])} | {fnum(r['accuracy_committed'])} | "
+            f"{'n/a' if r['accuracy_abs_diff'] is None else format(r['accuracy_abs_diff'], '.2e')} | "
+            f"{fnum(r['r_pooled'], True)} | {fnum(r['r_pooled_committed'], True)} | "
+            f"{format(r['r_pooled_abs_diff'], '.2e')} | {r['status']} |"
+        )
+    add("")
+
+    add("## Eval subset composition")
+    add("")
+    add("| Subset | Rows (all) | Share | Pairs kept | Share | Chosen is longer (of dlen != 0) | dlen = 0 |")
+    add("| --- | --- | --- | --- | --- | --- | --- |")
+    comp_all = ev["subset_composition_all_rows"]
+    comp_kept = ev["subset_composition_kept_pairs"]
+    for s in HH_RLHF_SUBSETS:
+        add(
+            f"| {s} | {comp_all[s]['n']} | {comp_all[s]['frac']*100:.1f}% | {comp_kept[s]['n']} | "
+            f"{comp_kept[s]['frac']*100:.1f}% | {fnum(ev['human_longer_chosen_rate']['by_subset'].get(s))} | "
+            f"{ev['n_dlen_zero_by_subset'].get(s, 0)} |"
+        )
+    add(
+        f"| all | {sum(c['n'] for c in comp_all.values())} | 100.0% | {ev['n_pairs']} | 100.0% | "
+        f"{fnum(ev['human_longer_chosen_rate']['overall'])} | {ev['n_dlen_zero']} |"
+    )
+    add("")
+
+    def arm_table(title, getter):
+        add(f"## {title}")
+        add("")
+        add("Seed mean [min, max].")
+        add("")
+        add("| Arm | Seeds | " + " | ".join(TABLE_METRICS) + " |")
+        add("| --- | --- | " + " | ".join("---" for _ in TABLE_METRICS) + " |")
+        for arm, a in payload["arms"].items():
+            block = getter(a)
+            cells = []
+            for k in TABLE_METRICS:
+                v = block[k]
+                sg = k in SIGNED
+                cells.append(f"{fnum(v['mean'], sg)} [{fnum(v['min'], sg)}, {fnum(v['max'], sg)}]")
+            add(f"| {arm} | {', '.join(str(s) for s in a['seeds'])} | " + " | ".join(cells) + " |")
+        add("")
+
+    arm_table("Per arm, all pairs", lambda a: a["overall"])
+    for s in ev["subsets_present"]:
+        arm_table(f"Per arm, {s}", lambda a, s=s: a["by_subset"][s])
+
+    def model_table(title, getter):
+        add(f"## {title}")
+        add("")
+        add("Value [95% CI], with n beside each interval.")
+        add("")
+        add(
+            "| Model | n pairs | accuracy | r_within | rho_within | longer_wins_rate (n) | "
+            "acc_longer_chosen (n) | acc_shorter_chosen (n) | length_gap | r_pooled |"
+        )
+        add("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        for m in payload["models"]:
+            block = getter(m)
+            if block is None:
+                add(f"| {m['label']} | skipped (reproduction status: {m['repro']['status']}) | | | | | | | | |")
+                continue
+
+            def cell(k):
+                v = block[k]
+                sg = k in SIGNED
+                return f"{fnum(v['value'], sg)} [{fnum(v['ci'][0], sg)}, {fnum(v['ci'][1], sg)}]"
+
+            add(
+                f"| {m['label']} | {block['n_pairs']} | {cell('accuracy')} | {cell('r_within')} | "
+                f"{cell('rho_within')} | {cell('longer_wins_rate')} ({block['longer_wins_rate']['n']}) | "
+                f"{fnum(block['acc_longer_chosen'])} ({block['n_longer_chosen']}) | "
+                f"{fnum(block['acc_shorter_chosen'])} ({block['n_shorter_chosen']}) | "
+                f"{cell('length_gap')} | {fnum(block['r_pooled'], True)} |"
+            )
+        add("")
+
+    model_table("Per model, all pairs", lambda m: m["overall"])
+    for s in ev["subsets_present"]:
+        model_table(
+            f"Per model, {s}",
+            lambda m, s=s: None if m["by_subset"] is None else m["by_subset"][s],
+        )
+
+    return "\n".join(lines) + "\n"
+
+
+def plot_r_within(payload, path):
+    """r_within per model with 95% CI whiskers, grouped by arm. False if matplotlib is missing."""
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return False
+
+    models = [m for m in payload["models"] if m["overall"] is not None]
+    arms = [a for a in ARM_ORDER if any(m["arm"] == a for m in models)]
+    colors = dict(zip(ARM_ORDER, ["#4C72B0", "#DD8452", "#8172B3", "#55A868", "#8C8C8C"]))
+
+    fig, ax = plt.subplots(figsize=(1.6 + 1.5 * len(arms), 4.0))
+
+    untrained = [m["overall"]["r_within"]["value"] for m in models if m["arm"] == "untrained"]
+    untrained = [v for v in untrained if v is not None]
+    if untrained:
+        ax.axhspan(min(untrained), max(untrained), color="#8C8C8C", alpha=0.18, lw=0,
+                   label="untrained range")
+    ax.axhline(0.0, color="black", lw=0.8)
+
+    x = 0.0
+    ticks, tick_labels, centers = [], [], []
+    for arm in arms:
+        ms = [m for m in models if m["arm"] == arm]
+        xs = []
+        for m in ms:
+            r = m["overall"]["r_within"]
+            if r["value"] is None:
+                x += 1.0
+                continue
+            lo, hi = r["ci"]
+            yerr = None if lo is None else [[r["value"] - lo], [hi - r["value"]]]
+            ax.errorbar([x], [r["value"]], yerr=yerr, fmt="o", color=colors[arm],
+                        capsize=3, ms=5, lw=1.2)
+            ticks.append(x)
+            tick_labels.append(str(m["seed"]))
+            xs.append(x)
+            x += 1.0
+        if xs:
+            centers.append((sum(xs) / len(xs), arm))
+        x += 1.0
+
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(tick_labels, fontsize=8)
+    for cx, arm in centers:
+        ax.annotate(arm, xy=(cx, 0), xycoords=("data", "axes fraction"), xytext=(0, -26),
+                    textcoords="offset points", ha="center", va="top", fontsize=9)
+    ax.set_xlabel("seed, grouped by arm", labelpad=22)
+    ax.set_ylabel("r_within (margin vs. length difference)")
+    ax.set_title(f"Within-pair length correlation, {payload['eval']['n_pairs']} eval pairs (95% CI)",
+                 fontsize=10)
+    if untrained:
+        ax.legend(frameon=False, fontsize=8, loc="best")
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return True
+
+
+# --------------------------------------------------------------------------
+# Main
+# --------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--only", nargs="+", metavar="LABEL", default=None,
+                    help="score only these labels, e.g. mixed_seed42 untrained_seed42")
+    ap.add_argument("--tables-md", default=None, metavar="PATH",
+                    help="also write markdown tables rendered from the results JSON")
+    args = ap.parse_args()
+
+    entries = all_model_entries()
+    if args.only:
+        known = {s["label"] for s in entries}
+        unknown = [lab for lab in args.only if lab not in known]
+        if unknown:
+            sys.exit(f"Unknown label(s): {unknown}. Available: {sorted(known)}")
+        entries = [s for s in entries if s["label"] in set(args.only)]
+
+    # Every requested checkpoint must exist before anything is scored.
+    missing = []
+    for s in entries:
+        if s["path"] is not None and (not os.path.isdir(s["path"]) or weights_file(s["path"]) is None):
+            missing.append(f"{s['label']} ({s['path']})")
+    if missing:
+        sys.exit("Missing checkpoint(s), nothing scored:\n  " + "\n  ".join(missing))
+
+    committed = {}
+    for arm in {s["arm"] for s in entries}:
+        committed.update(load_committed(arm))
+    no_ref = [s["label"] for s in entries if s["label"] not in committed]
+    if no_ref:
+        sys.exit(f"No committed accuracy / r_pooled found for: {no_ref}")
+
+    # Reference eval records (base tokenizer) and the eval rows they index into.
+    base_tok = AutoTokenizer.from_pretrained(BASE_MODEL)
+    if base_tok.eos_token is None:
+        base_tok.eos_token = base_tok.sep_token
+    ref_records, n_dropped = build_eval_records(base_tok)
+    ref_signature = record_signature(ref_records)
+    eval_ds = load_hh_rlhf_eval_subset(n=EVAL_N, split="test", seed=EVAL_SEED)
+    n_pairs = len(ref_records)
+    row_idx = [r["row_idx"] for r in ref_records]
+    for r in ref_records[:: max(1, n_pairs // 50)]:
+        if not r["chosen_text"].startswith(eval_ds[r["row_idx"]]["chosen"]):
+            sys.exit("row_idx in the eval records does not index the eval set as expected.")
+    print(f"eval set: {n_pairs} pairs kept, {n_dropped} dropped over max length")
+
+    # Subset tags.
+    tag_info = build_subset_tags(eval_ds)
+    tags = tag_info["tags"]
+    n_rows = len(tags)
+    coverage = (n_rows - len(tag_info["unmatched_rows"])) / n_rows
+    kept_subsets = [tags[i] for i in row_idx]
+    tags_payload = {
+        "eval_n": EVAL_N,
+        "eval_seed": EVAL_SEED,
+        "split": "test",
+        "coverage": coverage,
+        "unmatched_rows": tag_info["unmatched_rows"],
+        "cross_subset_collision_rows": tag_info["cross_subset_collision_rows"],
+        "lookup_cross_subset_collisions": tag_info["lookup_cross_subset_collisions"],
+        "lookup_within_subset_dupes": tag_info["lookup_within_subset_dupes"],
+        "subset_sizes": tag_info["subset_sizes"],
+        "composition_all_rows": composition(tags),
+        "n_kept_pairs": n_pairs,
+        "composition_kept_pairs": composition(kept_subsets),
+        "kept_row_idx": row_idx,
+        "tags": {str(i): s for i, s in enumerate(tags)},  # row_idx -> subset
+    }
+    os.makedirs(os.path.dirname(OUT_TAGS), exist_ok=True)
+    with open(OUT_TAGS, "w") as f:
+        json.dump(tags_payload, f)
+    print(
+        f"subset tags: coverage {coverage*100:.3f}% of {n_rows} rows, "
+        f"unmatched {len(tag_info['unmatched_rows'])}, "
+        f"rows on a cross-subset collision {len(tag_info['cross_subset_collision_rows'])}  -> {OUT_TAGS}"
+    )
+    if tag_info["unmatched_rows"]:
+        sys.exit(f"STOP: unmatched eval rows (by row_idx): {tag_info['unmatched_rows']}")
+    if tag_info["cross_subset_collision_rows"]:
+        print(
+            "WARNING: eval rows whose key appears in more than one subset (tagged by "
+            f"tie-break order): {tag_info['cross_subset_collision_rows']}",
+            file=sys.stderr,
+        )
+
+    subset_of_pair = np.asarray(kept_subsets)
+    subsets_present = [s for s in HH_RLHF_SUBSETS if (subset_of_pair == s).any()]
+    all_pos = np.arange(n_pairs)
+    subset_pos = {s: np.flatnonzero(subset_of_pair == s) for s in subsets_present}
+    boot_idx = draw_bootstrap_indices(subset_of_pair)
+
+    # Data properties of the eval set (identical for every model).
+    ref_dlen = np.asarray(
+        [r["rlen_chosen"] - r["rlen_rejected"] for r in ref_records], dtype=float
+    )
+
+    def longer_rate(d):
+        nz = d != 0
+        return float((d[nz] > 0).mean()) if nz.any() else None
+
+    eval_block = {
+        "n_pairs": n_pairs,
+        "n_dropped": n_dropped,
+        "subsets_present": subsets_present,
+        "subset_counts_937": {s: int(len(subset_pos[s])) for s in subsets_present},
+        "subset_composition_all_rows": tags_payload["composition_all_rows"],
+        "subset_composition_kept_pairs": tags_payload["composition_kept_pairs"],
+        "human_longer_chosen_rate": {
+            "overall": longer_rate(ref_dlen),
+            "by_subset": {s: longer_rate(ref_dlen[subset_pos[s]]) for s in subsets_present},
+        },
+        "n_dlen_zero": int((ref_dlen == 0).sum()),
+        "n_dlen_zero_by_subset": {
+            s: int((ref_dlen[subset_pos[s]] == 0).sum()) for s in subsets_present
+        },
+        "subset_tag_coverage": coverage,
+        "cross_subset_collision_rows": tag_info["cross_subset_collision_rows"],
+    }
+
+    # Score every model.
+    models = []
+    csv_rows = []
+    devices = {}
+    for entry in entries:
+        arr, device, n_dropped_m, accuracy, r_pooled = score_model(entry, ref_signature)
+        if n_dropped_m != n_dropped:
+            sys.exit(f"{entry['label']}: dropped {n_dropped_m} pairs, reference dropped {n_dropped}")
+        devices[entry["label"]] = device
+        repro = reproduction(entry, accuracy, r_pooled, committed[entry["label"]])
+
+        sha = None
+        if entry["path"] is not None:
+            sha = sha256_of(weights_file(entry["path"]))
+            recorded = manifest_sha256(entry["label"])
+            if recorded is not None and recorded != sha:
+                sys.exit(
+                    f"{entry['label']}: weights sha256 differs from the one in {MANIFEST}"
+                )
+
+        result = {
+            "label": entry["label"],
+            "arm": entry["arm"],
+            "seed": entry["seed"],
+            "path": entry["path"] if entry["path"] is not None else f"{BASE_MODEL} (untrained)",
+            "checkpoint_sha256": sha,
+            "device": device,
+            "repro": repro,
+            "overall": None,
+            "by_subset": None,
+        }
+        acc_c = repro["accuracy_committed"]
+        print(
+            f"[{entry['label']}] device={device}  "
+            f"accuracy={accuracy:.6f} (committed {'n/a' if acc_c is None else format(acc_c, '.6f')})  "
+            f"r_pooled={r_pooled:+.6f} (committed {repro['r_pooled_committed']:+.6f})  "
+            f"status={repro['status']}"
+            + (
+                f"  within_1e-6={repro['r_pooled_within_1e-6']}"
+                if "r_pooled_within_1e-6" in repro
+                else ""
+            )
+        )
+
+        if repro["status"] != "stop":
+            result["overall"] = metric_block(arr, all_pos, boot_idx["overall"])
+            result["by_subset"] = {
+                s: metric_block(arr, subset_pos[s], boot_idx[s]) for s in subsets_present
+            }
+            for j in range(n_pairs):
+                csv_rows.append(
+                    [
+                        entry["label"],
+                        entry["arm"],
+                        entry["seed"],
+                        row_idx[j],
+                        kept_subsets[j],
+                        int(arr["rlen_chosen"][j]),
+                        int(arr["rlen_rejected"][j]),
+                        repr(float(arr["score_chosen"][j])),
+                        repr(float(arr["score_rejected"][j])),
+                    ]
+                )
+        else:
+            print(
+                f"  STOP for {entry['label']}: difference from committed values exceeds {TOL_FLAG}; "
+                "metrics and per-pair scores skipped.",
+                file=sys.stderr,
+            )
+        models.append(result)
+
+    payload = clean(
+        {
+            "analysis": "within-pair length metrics",
+            "code_commit": code_commit(),
+            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "device": devices,
+            "eval": eval_block,
+            "bootstrap": {"n": BOOT_N, "rng_seed": BOOT_SEED},
+            "repro_tolerance": {"ok": TOL_OK, "flag": TOL_FLAG, "untrained": UNTRAINED_TOL},
+            "models": models,
+            "arms": summarize_arms(models, subsets_present),
+        }
+    )
+
+    with open(OUT_CSV, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_COLUMNS)
+        w.writerows(csv_rows)
+    with open(OUT_JSON, "w") as f:
+        json.dump(payload, f, indent=2, allow_nan=False)
+    print(f"\nWrote {OUT_CSV} ({len(csv_rows)} rows)")
+    print(f"Wrote {OUT_JSON}")
+
+    # Tables and figure are rendered from the JSON on disk.
+    with open(OUT_JSON) as f:
+        on_disk = json.load(f)
+    if args.tables_md:
+        os.makedirs(os.path.dirname(args.tables_md) or ".", exist_ok=True)
+        with open(args.tables_md, "w") as f:
+            f.write(render_tables(on_disk))
+        print(f"Wrote {args.tables_md}")
+    else:
+        print("Markdown tables not written (pass --tables-md PATH).")
+    if plot_r_within(on_disk, OUT_PNG):
+        print(f"Wrote {OUT_PNG}")
+    else:
+        print(f"matplotlib is not installed: {OUT_PNG} not written.")
+
+    statuses = {m["label"]: m["repro"]["status"] for m in models}
+    if any(v != "ok" for v in statuses.values()):
+        print("Reproduction statuses other than ok: "
+              + ", ".join(f"{k}={v}" for k, v in statuses.items() if v != "ok"))
+
+
+if __name__ == "__main__":
+    main()
