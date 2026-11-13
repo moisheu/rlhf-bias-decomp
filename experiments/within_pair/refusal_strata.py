@@ -50,6 +50,7 @@ from experiments.within_pair.within_pair_length import (
     metric_block,
     metric_value,
     sha256_of,
+    summary_groups,
 )
 from src.data_utils import HH_RLHF_SUBSETS
 
@@ -164,10 +165,8 @@ def analyse(scores, labels_by_row, label_counts, labels_path):
         }
 
     arms = {}
-    for arm in ARM_ORDER:
-        ms = [m for m in models.values() if m["arm"] == arm]
-        if not ms:
-            continue
+    groups = [g for arm in ARM_ORDER for g in summary_groups(list(models.values()), arm)]
+    for arm, ms in groups:
         arms[arm] = {"seeds": [m["seed"] for m in ms], "strata": {}}
         for name in STRATA:
             if name not in boot_lists:

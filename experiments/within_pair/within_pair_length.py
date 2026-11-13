@@ -33,6 +33,9 @@ Outputs (no response text in any of them):
     results/eval_subset_tags_seed42.json   row_idx -> subset, composition
     results/within_pair_scores.csv         per-model, per-pair scores and lengths
     results/within_pair_length.json        metrics, intervals, per-arm summary
+                                           (each arm over seeds 42, 0, 1; an
+                                           arm with more seeds also has a
+                                           summary over all of them)
     results/within_pair_length.png         r_within per model (needs matplotlib)
     --tables-md PATH                       optional markdown tables rendered
                                            from the JSON
@@ -43,9 +46,14 @@ label). The eval pairs and the bootstrap resamples are deterministic, so kept
 and new models share them; the run stops if the eval block on disk differs.
 experiments/within_pair/public_judge.py adds its model the same way.
 
+--summaries-only scores nothing: it rebuilds the per-arm summary from the
+models already in the JSON, leaves every model entry and the CSV as they are,
+and re-renders the tables and the figure.
+
 Run from the repo root:
     python -m experiments.within_pair.within_pair_length \
         [--only LABEL ...] [--keep-existing] [--out-dir DIR] [--tables-md PATH]
+    python -m experiments.within_pair.within_pair_length --summaries-only [--tables-md PATH]
 """
 import argparse
 import csv
@@ -433,8 +441,24 @@ def metric_value(block, key):
     return v
 
 
+def summary_groups(models, arm):
+    """The (name, models) groups summarised for one arm.
+
+    The group named after the arm covers the seeds every arm has (SEEDS), so
+    arm summaries are compared over the same seeds. An arm with further seeds
+    also gets a group over all of its seeds, named "<arm> (<n> seeds)". An arm
+    with none of the common seeds (the public model) is summarised as it is.
+    """
+    ms = [m for m in models if m["arm"] == arm]
+    common = [m for m in ms if m["seed"] in SEEDS] or ms
+    groups = [(arm, common)] if common else []
+    if len(ms) > len(common):
+        groups.append((f"{arm} ({len(ms)} seeds)", ms))
+    return groups
+
+
 def summarize_arms(models, subsets_present):
-    """Per arm and metric: mean, min and max over that arm's seeds."""
+    """Per arm and metric: mean, min and max over seeds (groups of summary_groups)."""
 
     def agg(blocks):
         out = {}
@@ -447,17 +471,16 @@ def summarize_arms(models, subsets_present):
         return out
 
     arms = {}
+    scored = [m for m in models if m["overall"] is not None]
     for arm in ARM_ORDER:
-        ms = [m for m in models if m["arm"] == arm and m["overall"] is not None]
-        if not ms:
-            continue
-        arms[arm] = {
-            "seeds": [m["seed"] for m in ms],
-            "overall": agg([m["overall"] for m in ms]),
-            "by_subset": {
-                s: agg([m["by_subset"][s] for m in ms]) for s in subsets_present
-            },
-        }
+        for name, ms in summary_groups(scored, arm):
+            arms[name] = {
+                "seeds": [m["seed"] for m in ms],
+                "overall": agg([m["overall"] for m in ms]),
+                "by_subset": {
+                    s: agg([m["by_subset"][s] for m in ms]) for s in subsets_present
+                },
+            }
     return arms
 
 
@@ -1025,6 +1048,33 @@ def write_outputs(ctx, models, csv_rows, keep_existing=False, out_dir=None,
     return on_disk
 
 
+def rewrite_summaries(tables_md=None):
+    """Rebuild the per-arm summary of the JSON on disk from its model entries."""
+    if not os.path.isfile(OUT_JSON):
+        sys.exit(f"--summaries-only needs {OUT_JSON}")
+    with open(OUT_JSON) as f:
+        payload = json.load(f)
+    before = json.dumps(payload["models"], sort_keys=True)
+    payload["arms"] = clean(summarize_arms(payload["models"], payload["eval"]["subsets_present"]))
+    payload["summary_code_commit"] = code_commit()
+    payload["summary_created"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with open(OUT_JSON, "w") as f:
+        json.dump(payload, f, indent=2, allow_nan=False)
+    with open(OUT_JSON) as f:
+        on_disk = json.load(f)
+    if json.dumps(on_disk["models"], sort_keys=True) != before:
+        sys.exit("Model entries changed while rebuilding the summaries.")
+    print(f"Wrote {OUT_JSON} (summaries: {', '.join(on_disk['arms'])})")
+    if tables_md:
+        os.makedirs(os.path.dirname(tables_md) or ".", exist_ok=True)
+        with open(tables_md, "w") as f:
+            f.write(render_tables(on_disk))
+        print(f"Wrote {tables_md}")
+    if plot_r_within(on_disk, OUT_PNG):
+        print(f"Wrote {OUT_PNG}")
+    return on_disk
+
+
 # --------------------------------------------------------------------------
 # Main
 # --------------------------------------------------------------------------
@@ -1039,7 +1089,15 @@ def main():
                     help="write every output file to DIR instead of results/")
     ap.add_argument("--tables-md", default=None, metavar="PATH",
                     help="also write markdown tables rendered from the results JSON")
+    ap.add_argument("--summaries-only", action="store_true",
+                    help="score nothing; rebuild the per-arm summary from the models in the JSON")
     args = ap.parse_args()
+
+    if args.summaries_only:
+        if args.only or args.keep_existing or args.out_dir:
+            sys.exit("--summaries-only takes no other option than --tables-md")
+        rewrite_summaries(args.tables_md)
+        return
 
     entries = all_model_entries()
     if args.only:

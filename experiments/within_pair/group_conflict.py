@@ -709,13 +709,15 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
         seed_dep["spearman_best_step_vs_h1_share"] = rho
 
     # ---- C4 and the public model's rows, copied from the metrics JSON
+    # Each arm, followed by its summary over all of its seeds when the metrics file has one.
+    table_arms = [k for a in TABLE_ARMS for k in metrics["arms"] if k == a or k.startswith(a + " (")]
     c4 = {"source": IN_METRICS, "arms_missing": [a for a in TABLE_ARMS if a not in metrics["arms"]]}
-    c4["seeds"] = {arm: metrics["arms"][arm]["seeds"] for arm in TABLE_ARMS if arm in metrics["arms"]}
+    c4["seeds"] = {arm: metrics["arms"][arm]["seeds"] for arm in table_arms}
     c4["longer_wins_rate"] = {
         scope: {
             arm: (metrics["arms"][arm]["overall"] if scope == "all" else metrics["arms"][arm]["by_subset"][scope])[
                 "longer_wins_rate"]
-            for arm in TABLE_ARMS if arm in metrics["arms"]
+            for arm in table_arms
         }
         for scope in ["all"] + metrics["eval"]["subsets_present"]
     }
