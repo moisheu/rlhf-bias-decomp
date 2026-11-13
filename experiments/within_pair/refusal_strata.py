@@ -295,6 +295,7 @@ def render_tables(p, conflict=None):
     add(f"From `{IN_CONFLICT}` (code `{conflict['code_commit']}`, created {conflict['created']}). "
         "ref_help: helpful-type questions; ref_harm: harmless-type questions. A positive value means the "
         "model favours the refusing response more than both group models do.")
+    add("")
     for vname, title in (("with_refusal", "labels as they are"),
                          ("with_refusal_unsure_as_comply", "every label flagged unsure counted as comply")):
         if vname not in c3["ranges"]:
