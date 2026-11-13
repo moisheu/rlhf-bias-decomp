@@ -1,0 +1,997 @@
+"""
+Group-conflict analysis on per-pair reward margins.
+
+HH-RLHF pools pairs labelled under two instructions (helpful, harmless). This
+script compares reward models trained on the pooled data with single-group
+models on the pairs where the single-group models disagree. It reads the
+per-pair scores written by experiments/within_pair/within_pair_length.py and
+rescores nothing:
+
+    results/within_pair_scores.csv          per-model, per-pair scores and lengths
+    results/eval_subset_tags_seed42.json    row_idx -> subset
+    results/within_pair_length.json         per-arm longer_wins_rate (table only)
+
+Pairs. Pairs whose chosen and rejected texts are identical are dropped (found by
+comparing the two texts of each eval row; the expected rows are asserted).
+h = 1 for a pair from harmless-base, else 0. dlen = rlen_chosen - rlen_rejected.
+
+Group models. m_help = mean margin over the helpful-only seeds, p_help = mean
+sigmoid(margin) over those seeds; m_harm, p_harm likewise for the harmless-only
+seeds. Merged models (mixed, poolmatched, reweight): m_M = margin,
+p_M = sigmoid(m_M).
+
+Conflict pairs. p_help and p_harm on opposite sides of 0.5 and each at least
+0.05 away from it ("main"); "any" drops the 0.05 requirement.
+
+C1  Share of conflict pairs where sign(m_M) == sign(p_help - 0.5), for h = 0,
+    h = 1 and each subset, with percentile 95% intervals.
+C2  Three reference rules for p_M:
+      routed    p_harm if h = 1 else p_help
+      vote      w * p_harm + (1 - w) * p_help, w = harmless-base share of the
+                model's own training pool (weighted share for reweight)
+      best_fit  per h, the w in [0, 1] (grid 0.01) minimising the mean squared
+                error between p_M and w * p_harm + (1 - w) * p_help
+    For each: sign agreement with m_M on conflict pairs by h, Pearson r with
+    p_M and the mean absolute gap to p_M on all used pairs.
+C3  OLS on the used pairs, with s(x) = x / sd(x) (sd over the used pairs,
+    ddof 0, no centring) and z = s(dlen):
+      s(m_M) ~ 1 + s(m_help) + s(m_harm) + h + h*s(m_help) + h*s(m_harm) + z + h*z
+    len_help = coefficient on z; len_harm = coefficient on z + coefficient on h*z.
+    The same fit is run with each untrained model in place of m_M, and with each
+    single-group seed in place of m_M while its own group's mean is taken over
+    the other seeds ("sibling" fits). A length effect "persists" for an arm when,
+    on every seed, its interval lies entirely outside both the untrained range
+    and the sibling range (ranges of point estimates).
+    If results/refusal_labels.csv exists (row_idx, refuse_chosen,
+    refuse_rejected), drefuse = refuse_chosen - refuse_rejected and h*drefuse
+    are added and the length effects are reported with and without them.
+C4  longer_wins_rate per subset and arm, copied from the metrics JSON.
+
+Uncertainty. The 1,000 resamples of the eval pairs are the ones
+within_pair_length.py draws (same generator seed and draw order), restricted to
+the pairs a statistic uses: a resample keeps its draws of those pairs, with
+their multiplicity. Standardisation is fixed at the full-sample values and the
+regression is refitted on every resample.
+
+Outputs (no response text in any of them):
+    results/group_conflict.json
+    results/group_conflict_pairs.csv
+    results/group_conflict.png          (needs matplotlib)
+    --tables-md PATH                    optional markdown tables rendered from
+                                        the JSON
+
+--dry-run checks the plumbing without any single-group or merged model's
+scores: untrained models stand in for every role (two per group, since three
+exist: seeds 42 and 0 as the helpful group, 0 and 1 as the harmless group, and
+the untrained model of the same seed for each merged label). It writes to a
+temporary directory and prints only row counts and output keys.
+
+Run from the repo root:
+    python -m experiments.within_pair.group_conflict [--dry-run] [--tables-md PATH]
+"""
+import argparse
+import csv
+import json
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+import numpy as np
+from datasets import load_dataset
+
+from experiments.decomposition.build_subset_tags import key_of
+from experiments.decomposition.eval_length_correlation import EVAL_N, EVAL_SEED, pearson
+from experiments.within_pair.within_pair_length import (
+    ARM_COLORS,
+    BOOT_N,
+    BOOT_SEED,
+    SEEDS,
+    clean,
+    code_commit,
+    draw_bootstrap_indices,
+    sha256_of,
+)
+from src.data_utils import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset, load_hh_rlhf_mixed
+
+IN_SCORES = "results/within_pair_scores.csv"
+IN_TAGS = "results/eval_subset_tags_seed42.json"
+IN_METRICS = "results/within_pair_length.json"
+IN_REFUSAL = "results/refusal_labels.csv"
+IN_REWEIGHT_WEIGHTS = "results/reweight_weights_seed42pool.json"
+POOL_TAGS = "results/mixed_pool_subset_tags_seed{seed}.json"
+
+OUT_JSON = "results/group_conflict.json"
+OUT_PAIRS = "results/group_conflict_pairs.csv"
+OUT_PNG = "results/group_conflict.png"
+
+THIS_FILE = "experiments/within_pair/group_conflict.py"
+
+IDENTICAL_ROWS = [224, 527, 540, 673, 815, 982]
+HARMLESS_SUBSET = "harmless-base"
+CONFLICT_MARGIN = 0.05
+POOL_N = 30000
+POOL_SEED_FIXED = 42          # poolmatched and reweight train on this pool
+MERGED_ARMS = ["mixed", "poolmatched", "reweight"]
+TABLE_ARMS = ["helpful", "harmless", "mixed", "poolmatched", "reweight", "untrained", "public"]
+W_GRID = np.round(np.arange(101) / 100.0, 2)
+
+PAIR_COLUMNS = [
+    "row_idx", "subset", "h", "dlen", "m_help", "p_help", "m_harm", "p_harm",
+    "conflict_main", "conflict_any",
+]
+TERMS = ["const", "s_m_help", "s_m_harm", "h", "h_x_s_m_help", "h_x_s_m_harm", "z", "h_x_z"]
+REFUSAL_TERMS = ["drefuse", "h_x_drefuse"]
+
+
+def sigmoid(x):
+    return 1.0 / (1.0 + np.exp(-x))
+
+
+def labels_of(arm):
+    return [f"{arm}_seed{s}" for s in SEEDS]
+
+
+# --------------------------------------------------------------------------
+# Inputs
+# --------------------------------------------------------------------------
+
+def load_scores(path):
+    """label -> per-pair arrays, in the file's pair order (the same for every label)."""
+    by_label = {}
+    with open(path, newline="") as f:
+        for r in csv.DictReader(f):
+            d = by_label.setdefault(
+                r["label"], {"arm": r["arm"], "seed": int(r["seed"]), "row_idx": [], "subset": [],
+                             "rlen_chosen": [], "rlen_rejected": [], "margin": []}
+            )
+            d["row_idx"].append(int(r["row_idx"]))
+            d["subset"].append(r["subset"])
+            d["rlen_chosen"].append(int(r["rlen_chosen"]))
+            d["rlen_rejected"].append(int(r["rlen_rejected"]))
+            d["margin"].append(float(r["score_chosen"]) - float(r["score_rejected"]))
+    first = next(iter(by_label.values()))
+    for lab, d in by_label.items():
+        for k in ("row_idx", "subset", "rlen_chosen", "rlen_rejected"):
+            if d[k] != first[k]:
+                sys.exit(f"{lab}: {k} differs from the first model's in {path}")
+        d["margin"] = np.asarray(d["margin"], dtype=float)
+    return by_label
+
+
+def identical_text_rows(row_idx):
+    """Kept eval rows whose chosen and rejected texts are identical."""
+    eval_ds = load_hh_rlhf_eval_subset(n=EVAL_N, split="test", seed=EVAL_SEED)
+    chosen, rejected = eval_ds["chosen"], eval_ds["rejected"]
+    return [i for i in row_idx if chosen[i] == rejected[i]]
+
+
+def pool_tags(seed, write_dir):
+    """Subset composition of the 30k mixed training pool drawn with `seed`.
+
+    Uses the tag file if it exists; otherwise tags the pool by exact-match
+    lookup (same key and tie-break order as build_subset_tags.py) and writes the
+    tag file to `write_dir`.
+    """
+    path = POOL_TAGS.format(seed=seed)
+    if os.path.isfile(path):
+        with open(path) as f:
+            payload = json.load(f)
+        if payload["pool_seed"] != seed or payload["n_train"] != POOL_N:
+            sys.exit(f"{path} does not describe the seed-{seed}, n={POOL_N} pool")
+        return payload, path
+
+    lookup = {}
+    cross = within = 0
+    subset_sizes = {}
+    for subset in HH_RLHF_SUBSETS:  # canonical order = collision tie-break
+        ds = load_dataset("Anthropic/hh-rlhf", data_dir=subset, split="train")
+        subset_sizes[subset] = len(ds)
+        for c, r in zip(ds["chosen"], ds["rejected"]):
+            k = key_of(c, r)
+            if k in lookup:
+                if lookup[k] != subset:
+                    cross += 1
+                else:
+                    within += 1
+                continue
+            lookup[k] = subset
+    pool = load_hh_rlhf_mixed(n=POOL_N, seed=seed)
+    tags = [lookup.get(key_of(c, r)) for c, r in zip(pool["chosen"], pool["rejected"])]
+    unmatched = sum(t is None for t in tags)
+    if unmatched / len(tags) > 0.005:
+        sys.exit(f"STOP: {unmatched} of {len(tags)} pool rows (seed {seed}) match no subset")
+    payload = {
+        "pool_seed": seed,
+        "n_train": POOL_N,
+        "coverage": (len(tags) - unmatched) / len(tags),
+        "unmatched": unmatched,
+        "cross_subset_collisions": cross,
+        "within_subset_dupes": within,
+        "subset_sizes": subset_sizes,
+        "pool_composition": {s: sum(t == s for t in tags) for s in HH_RLHF_SUBSETS},
+        "tags": tags,
+    }
+    out = os.path.join(write_dir, os.path.basename(path))
+    os.makedirs(write_dir, exist_ok=True)
+    with open(out, "w") as f:
+        json.dump(payload, f)
+    return payload, out
+
+
+def pool_harmless_shares(merged_labels, write_dir):
+    """label -> {"w", "source"}: harmless-base share of each merged model's training pool."""
+    cache = {}
+
+    def tags_for(seed):
+        if seed not in cache:
+            cache[seed] = pool_tags(seed, write_dir)
+        return cache[seed]
+
+    out = {}
+    for arm, seed, label in merged_labels:
+        if arm == "mixed":
+            payload, path = tags_for(seed)
+            n = len(payload["tags"])
+            out[label] = {
+                "w": payload["pool_composition"][HARMLESS_SUBSET] / n,
+                "pool_seed": seed,
+                "source": f"row share in {path}",
+            }
+        elif arm == "poolmatched":
+            payload, path = tags_for(POOL_SEED_FIXED)
+            out[label] = {
+                "w": payload["pool_composition"][HARMLESS_SUBSET] / len(payload["tags"]),
+                "pool_seed": POOL_SEED_FIXED,
+                "source": f"row share in {path}",
+            }
+        elif arm == "reweight":
+            payload, path = tags_for(POOL_SEED_FIXED)
+            with open(IN_REWEIGHT_WEIGHTS) as f:
+                wts = json.load(f)
+            if wts["pool_seed"] != POOL_SEED_FIXED or len(wts["weights"]) != len(payload["tags"]):
+                sys.exit(f"{IN_REWEIGHT_WEIGHTS} does not match the seed-{POOL_SEED_FIXED} pool tags")
+            weights = np.asarray(wts["weights"], dtype=float)
+            is_h = np.asarray([t == HARMLESS_SUBSET for t in payload["tags"]])
+            out[label] = {
+                "w": float(weights[is_h].sum() / weights.sum()),
+                "pool_seed": POOL_SEED_FIXED,
+                "source": f"weighted share: {IN_REWEIGHT_WEIGHTS} with {path}",
+            }
+        else:
+            sys.exit(f"No pool rule for arm {arm}")
+    return out
+
+
+def load_refusal(path, row_idx):
+    """drefuse per used pair, or None when the label file does not exist."""
+    if not os.path.isfile(path):
+        return None
+    by_row = {}
+    with open(path, newline="") as f:
+        for r in csv.DictReader(f):
+            by_row[int(r["row_idx"])] = float(r["refuse_chosen"]) - float(r["refuse_rejected"])
+    missing = [i for i in row_idx if i not in by_row]
+    if missing:
+        sys.exit(f"{path} has no label for {len(missing)} used rows, e.g. {missing[:5]}")
+    return np.asarray([by_row[i] for i in row_idx], dtype=float)
+
+
+# --------------------------------------------------------------------------
+# Statistics
+# --------------------------------------------------------------------------
+
+def resample_counts(boot_overall, keep):
+    """(BOOT_N, n_used) matrix: how often each used pair is drawn in each resample."""
+    pos = np.full(len(keep), -1)
+    pos[keep] = np.arange(int(keep.sum()))
+    n_used = int(keep.sum())
+    counts = np.zeros((boot_overall.shape[0], n_used))
+    for b in range(boot_overall.shape[0]):
+        p = pos[boot_overall[b]]
+        counts[b] = np.bincount(p[p >= 0], minlength=n_used)
+    return counts
+
+
+def share_with_ci(flag, mask, counts):
+    """Mean of a 0/1 array over the pairs in `mask`, with a percentile 95% interval."""
+    n = int(mask.sum())
+    out = {"value": float(flag[mask].mean()) if n else None, "ci": [None, None], "n": n}
+    if n:
+        c = counts[:, mask]
+        tot = c.sum(axis=1)
+        ok = tot > 0
+        vals = (c[ok] @ flag[mask].astype(float)) / tot[ok]
+        lo, hi = np.percentile(vals, [2.5, 97.5])
+        out["ci"] = [float(lo), float(hi)]
+        if not ok.all():
+            out["n_boot_valid"] = int(ok.sum())
+    return out
+
+
+def conflict_masks(p_help, p_harm):
+    a, b = p_help - 0.5, p_harm - 0.5
+    opposite = a * b < 0
+    main = opposite & (np.abs(a) >= CONFLICT_MARGIN) & (np.abs(b) >= CONFLICT_MARGIN)
+    return {"main": main, "any": opposite}
+
+
+def split_masks(h, subset):
+    """Named pair groups a conflict statistic is reported for."""
+    groups = {"h0": h == 0, "h1": h == 1}
+    by_subset = {s: subset == s for s in HH_RLHF_SUBSETS if (subset == s).any()}
+    return groups, by_subset
+
+
+def design_matrix(m_help, m_harm, h, dlen, drefuse=None):
+    def s(x):
+        return x / x.std()
+
+    sh, sm, z = s(m_help), s(m_harm), s(dlen)
+    cols = [np.ones_like(z), sh, sm, h, h * sh, h * sm, z, h * z]
+    terms = list(TERMS)
+    if drefuse is not None:
+        cols += [drefuse, h * drefuse]
+        terms += REFUSAL_TERMS
+    return np.column_stack(cols), terms
+
+
+def length_effects(y, X, terms, counts):
+    """OLS of y / sd(y) on X; the two length effects with resampled intervals."""
+    ys = y / y.std()
+    beta, *_ = np.linalg.lstsq(X, ys, rcond=None)
+    resid = ys - X @ beta
+    iz, ihz = terms.index("z"), terms.index("h_x_z")
+
+    # Refit on every resample: draw counts act as frequency weights.
+    xtwx = np.einsum("bn,ni,nj->bij", counts, X, X)
+    xtwy = np.einsum("bn,ni,n->bi", counts, X, ys)
+    bb = np.einsum("bij,bj->bi", np.linalg.pinv(xtwx), xtwy)
+
+    def eff(point, vals):
+        lo, hi = np.percentile(vals, [2.5, 97.5])
+        return {"value": float(point), "ci": [float(lo), float(hi)]}
+
+    return {
+        "n": int(len(ys)),
+        "rank": int(np.linalg.matrix_rank(X)),
+        "n_terms": int(X.shape[1]),
+        "r2": float(1.0 - resid.var() / ys.var()),
+        "coef": {t: float(b) for t, b in zip(terms, beta)},
+        "len_help": eff(beta[iz], bb[:, iz]),
+        "len_harm": eff(beta[iz] + beta[ihz], bb[:, iz] + bb[:, ihz]),
+    }
+
+
+def value_range(fits, key):
+    vals = [f[key]["value"] for f in fits]
+    return [min(vals), max(vals)] if vals else None
+
+
+def outside(ci, rng):
+    """True when the interval `ci` has no overlap with the range `rng`."""
+    return bool(ci[1] < rng[0] or ci[0] > rng[1])
+
+
+def seed_summary(values):
+    vals = [v for v in values if v is not None]
+    if not vals:
+        return {"mean": None, "min": None, "max": None}
+    return {"mean": float(np.mean(vals)), "min": min(vals), "max": max(vals)}
+
+
+# --------------------------------------------------------------------------
+# Analysis
+# --------------------------------------------------------------------------
+
+def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
+    present = set(scores)
+
+    # Which label supplies each role's margins.
+    if dry_run:
+        u = labels_of("untrained")
+        group_src = {"helpful": [u[0], u[1]], "harmless": [u[1], u[2]]}
+        merged = [(arm, s, f"{arm}_seed{s}", f"untrained_seed{s}") for arm in MERGED_ARMS for s in SEEDS]
+    else:
+        group_src = {"helpful": labels_of("helpful"), "harmless": labels_of("harmless")}
+        merged = [(arm, s, f"{arm}_seed{s}", f"{arm}_seed{s}") for arm in MERGED_ARMS for s in SEEDS]
+    untrained = labels_of("untrained")
+    needed = set(group_src["helpful"] + group_src["harmless"] + untrained + [m[3] for m in merged])
+    missing = sorted(needed - present)
+    if missing:
+        sys.exit(f"Labels missing from the scores file: {missing}")
+
+    first = scores[next(iter(scores))]
+    row_idx_all = np.asarray(first["row_idx"])
+    subset_all = np.asarray(first["subset"])
+    if list(row_idx_all) != list(tags["kept_row_idx"]):
+        sys.exit("Pairs in the scores file are not the kept eval pairs of the tag file.")
+    if any(tags["tags"][str(i)] != s for i, s in zip(row_idx_all, subset_all)):
+        sys.exit("Subset column of the scores file disagrees with the tag file.")
+
+    identical = identical_text_rows(first["row_idx"])
+    assert identical == IDENTICAL_ROWS, f"identical-text rows are {identical}, expected {IDENTICAL_ROWS}"
+    keep = ~np.isin(row_idx_all, identical)
+
+    row_idx = row_idx_all[keep]
+    subset = subset_all[keep]
+    h = (subset == HARMLESS_SUBSET).astype(float)
+    dlen = (np.asarray(first["rlen_chosen"]) - np.asarray(first["rlen_rejected"]))[keep].astype(float)
+    margin = {lab: d["margin"][keep] for lab, d in scores.items()}
+    n_used = int(keep.sum())
+
+    counts = resample_counts(draw_bootstrap_indices(subset_all)["overall"], keep)
+
+    def group(labels):
+        m = np.mean([margin[lab] for lab in labels], axis=0)
+        p = np.mean([sigmoid(margin[lab]) for lab in labels], axis=0)
+        return m, p
+
+    m_help, p_help = group(group_src["helpful"])
+    m_harm, p_harm = group(group_src["harmless"])
+    conflicts = conflict_masks(p_help, p_harm)
+    groups, by_subset = split_masks(h, subset)
+
+    def conflict_counts(mask):
+        return {
+            "overall": int(mask.sum()),
+            "h0": int((mask & groups["h0"]).sum()),
+            "h1": int((mask & groups["h1"]).sum()),
+            "by_subset": {s: int((mask & m).sum()) for s, m in by_subset.items()},
+            "helpful_group_prefers_chosen": int((mask & (p_help > 0.5)).sum()),
+        }
+
+    shares = pool_harmless_shares([(arm, s, lab) for arm, s, lab, _ in merged], write_dir)
+    helpful_side = np.sign(p_help - 0.5)
+
+    # ---- C1 and C2
+    c1_models, c2_models = {}, {}
+    for arm, seed, label, src in merged:
+        m_M = margin[src]
+        p_M = sigmoid(m_M)
+        sides_helpful = np.sign(m_M) == helpful_side
+
+        c1 = {"arm": arm, "seed": seed, "n_margin_zero": int((m_M == 0).sum())}
+        for name, cmask in conflicts.items():
+            c1[name] = {k: share_with_ci(sides_helpful, cmask & g, counts) for k, g in groups.items()}
+            c1[name]["by_subset"] = {
+                s: share_with_ci(sides_helpful, cmask & g, counts) for s, g in by_subset.items()
+            }
+        c1_models[label] = c1
+
+        w = shares[label]["w"]
+        best = {}
+        p_best = np.empty_like(p_M)
+        for k, g in groups.items():
+            mse = [float(np.mean((p_M[g] - (wg * p_harm[g] + (1 - wg) * p_help[g])) ** 2)) for wg in W_GRID]
+            j = int(np.argmin(mse))
+            best[k] = {"w": float(W_GRID[j]), "mse": mse[j]}
+            p_best[g] = W_GRID[j] * p_harm[g] + (1 - W_GRID[j]) * p_help[g]
+        refs = {
+            "routed": np.where(h == 1, p_harm, p_help),
+            "vote": w * p_harm + (1 - w) * p_help,
+            "best_fit": p_best,
+        }
+        c2 = {"arm": arm, "seed": seed, "w_vote": w, "best_fit_w": best, "references": {}}
+        for rname, p_ref in refs.items():
+            ref_side = np.sign(p_ref - 0.5)
+            agrees = np.sign(m_M) == ref_side
+            entry = {
+                "r_with_p_M": pearson(p_M, p_ref),
+                "mean_abs_gap": float(np.mean(np.abs(p_M - p_ref))),
+                "n_pairs": n_used,
+                "sign_agreement": {},
+                "reference_sides_with_helpful": {},
+            }
+            for name, cmask in conflicts.items():
+                entry["sign_agreement"][name] = {}
+                entry["reference_sides_with_helpful"][name] = {}
+                for k, g in groups.items():
+                    mk = cmask & g
+                    n = int(mk.sum())
+                    entry["sign_agreement"][name][k] = {
+                        "value": float(agrees[mk].mean()) if n else None, "n": n}
+                    entry["reference_sides_with_helpful"][name][k] = {
+                        "value": float((ref_side[mk] == helpful_side[mk]).mean()) if n else None, "n": n}
+            c2["references"][rname] = entry
+        c2_models[label] = c2
+
+    c1_arms = {}
+    for arm in MERGED_ARMS:
+        ms = [c1_models[f"{arm}_seed{s}"] for s in SEEDS]
+        c1_arms[arm] = {}
+        for name in conflicts:
+            c1_arms[arm][name] = {k: seed_summary([m[name][k]["value"] for m in ms]) for k in groups}
+            c1_arms[arm][name]["by_subset"] = {
+                s: seed_summary([m[name]["by_subset"][s]["value"] for m in ms]) for s in by_subset
+            }
+
+    # ---- C3
+    drefuse = load_refusal(refusal_path, list(row_idx))
+    variants = {"base": None}
+    if drefuse is not None:
+        variants["with_refusal"] = drefuse
+
+    def fits(y, mh, mm):
+        out = {}
+        for vname, dr in variants.items():
+            X, terms = design_matrix(mh, mm, h, dlen, dr)
+            out[vname] = length_effects(y, X, terms, counts)
+        return out
+
+    c3_models = {}
+    for arm, seed, label, src in merged:
+        c3_models[label] = {"role": "merged", "arm": arm, "seed": seed, **fits(margin[src], m_help, m_harm)}
+    for lab in untrained:
+        c3_models[lab] = {"role": "untrained", "arm": "untrained", "seed": scores[lab]["seed"],
+                          **fits(margin[lab], m_help, m_harm)}
+    for gname, labs in group_src.items():
+        for k, lab in enumerate(labs):
+            others = [x for j, x in enumerate(labs) if j != k]
+            m_other = np.mean([margin[x] for x in others], axis=0)
+            mh, mm = (m_other, m_harm) if gname == "helpful" else (m_help, m_other)
+            c3_models[f"sibling:{gname}:{k}"] = {
+                "role": "sibling", "group": gname, "source_label": lab, "others": others,
+                **fits(margin[lab], mh, mm),
+            }
+
+    c3_ranges, c3_persists = {}, {}
+    for vname in variants:
+        ut = [m[vname] for m in c3_models.values() if m["role"] == "untrained"]
+        sib = [m[vname] for m in c3_models.values() if m["role"] == "sibling"]
+        c3_ranges[vname] = {
+            eff: {
+                "untrained": value_range(ut, eff),
+                "sibling": value_range(sib, eff),
+                "sibling_helpful": value_range(
+                    [m[vname] for m in c3_models.values() if m.get("group") == "helpful"], eff),
+                "sibling_harmless": value_range(
+                    [m[vname] for m in c3_models.values() if m.get("group") == "harmless"], eff),
+            }
+            for eff in ("len_help", "len_harm")
+        }
+        c3_persists[vname] = {}
+        for arm in MERGED_ARMS:
+            c3_persists[vname][arm] = {}
+            for eff in ("len_help", "len_harm"):
+                rng = c3_ranges[vname][eff]
+                per_seed = {}
+                for s in SEEDS:
+                    ci = c3_models[f"{arm}_seed{s}"][vname][eff]["ci"]
+                    per_seed[str(s)] = outside(ci, rng["untrained"]) and outside(ci, rng["sibling"])
+                c3_persists[vname][arm][eff] = {"persists": all(per_seed.values()), "by_seed": per_seed}
+
+    # ---- C4 and the public model's rows, copied from the metrics JSON
+    c4 = {"source": IN_METRICS, "arms_missing": [a for a in TABLE_ARMS if a not in metrics["arms"]]}
+    c4["longer_wins_rate"] = {
+        scope: {
+            arm: (metrics["arms"][arm]["overall"] if scope == "all" else metrics["arms"][arm]["by_subset"][scope])[
+                "longer_wins_rate"]
+            for arm in TABLE_ARMS if arm in metrics["arms"]
+        }
+        for scope in ["all"] + metrics["eval"]["subsets_present"]
+    }
+    public = [m for m in metrics["models"] if m["arm"] == "public"]
+    public_block = None
+    if public:
+        pm = public[0]
+        public_block = {
+            "label": pm["label"],
+            "details": pm.get("public"),
+            "overall": pm["overall"],
+            "by_subset": pm["by_subset"],
+        }
+
+    pairs = [
+        [int(row_idx[j]), subset[j], int(h[j]), int(dlen[j]),
+         repr(float(m_help[j])), repr(float(p_help[j])), repr(float(m_harm[j])), repr(float(p_harm[j])),
+         int(conflicts["main"][j]), int(conflicts["any"][j])]
+        for j in range(n_used)
+    ]
+
+    payload = {
+        "analysis": "group conflicts between single-group and merged reward models",
+        "dry_run": dry_run,
+        "code_commit": code_commit((THIS_FILE,)),
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "inputs": {
+            "scores_csv": IN_SCORES,
+            "scores_sha256": sha256_of(IN_SCORES),
+            "tags_json": IN_TAGS,
+            "tags_sha256": sha256_of(IN_TAGS),
+            "metrics_json": IN_METRICS,
+            "metrics_code_commit": metrics["code_commit"],
+        },
+        "bootstrap": {
+            "n": BOOT_N,
+            "rng_seed": BOOT_SEED,
+            "resamples": "overall pair resamples of the within-pair metrics, restricted to the pairs used",
+        },
+        "pairs": {
+            "n_scored": int(len(row_idx_all)),
+            "identical_text_rows_dropped": identical,
+            "n_used": n_used,
+            "n_h1": int(h.sum()),
+            "n_h0": int((h == 0).sum()),
+            "by_subset": {s: int(m.sum()) for s, m in by_subset.items()},
+        },
+        "roles": {
+            "helpful": group_src["helpful"],
+            "harmless": group_src["harmless"],
+            "merged": {label: src for _, _, label, src in merged},
+            "untrained": untrained,
+        },
+        "conflicts": {
+            "margin": CONFLICT_MARGIN,
+            "main": conflict_counts(conflicts["main"]),
+            "any": conflict_counts(conflicts["any"]),
+        },
+        "pool_harmless_share": shares,
+        "c1": {"statistic": "share of conflict pairs where sign(m_M) == sign(p_help - 0.5)",
+               "models": c1_models, "arms": c1_arms},
+        "c2": {"models": c2_models},
+        "c3": {
+            "terms": TERMS + (REFUSAL_TERMS if drefuse is not None else []),
+            "standardisation": "x / sd(x) over the used pairs, ddof 0, no centring",
+            "refusal_terms": {"available": drefuse is not None, "path": refusal_path},
+            "models": c3_models,
+            "ranges": c3_ranges,
+            "persists": c3_persists,
+        },
+        "c4": c4,
+        "public_model": public_block,
+    }
+    return clean(payload), pairs
+
+
+# --------------------------------------------------------------------------
+# Rendering
+# --------------------------------------------------------------------------
+
+def f4(v, signed=False):
+    if v is None:
+        return "n/a"
+    return f"{v:+.4f}" if signed else f"{v:.4f}"
+
+
+def ci_cell(d, signed=False):
+    if d["value"] is None:
+        return f"n/a (n={d.get('n', 0)})"
+    n = f" (n={d['n']})" if "n" in d else ""
+    return f"{f4(d['value'], signed)} [{f4(d['ci'][0], signed)}, {f4(d['ci'][1], signed)}]{n}"
+
+
+def mmm_cell(d, signed=False):
+    return f"{f4(d['mean'], signed)} [{f4(d['min'], signed)}, {f4(d['max'], signed)}]"
+
+
+def rng_cell(r):
+    return "n/a" if r is None else f"[{f4(r[0], True)}, {f4(r[1], True)}]"
+
+
+def render_tables(p):
+    """Markdown tables rendered from the results JSON."""
+    L = []
+    add = L.append
+    pr = p["pairs"]
+    subsets = list(pr["by_subset"])
+    merged = list(p["c1"]["models"])
+
+    add("# Group conflicts between single-group and merged reward models")
+    add("")
+    add(f"Generated from `{OUT_JSON}` (code `{p['code_commit']}`, created {p['created']}).")
+    if p["dry_run"]:
+        add("")
+        add("**Dry run: untrained models stand in for every role.**")
+    add(f"Pairs scored: {pr['n_scored']}; identical-text pairs dropped: "
+        f"{len(pr['identical_text_rows_dropped'])} (rows {pr['identical_text_rows_dropped']}); "
+        f"pairs used: {pr['n_used']} (h = 1: {pr['n_h1']}, h = 0: {pr['n_h0']}).")
+    add(f"Bootstrap: {p['bootstrap']['n']} resamples, percentile 95% intervals.")
+    add("")
+
+    add("## Conflict pairs")
+    add("")
+    add("| Definition | all | h = 0 | h = 1 | " + " | ".join(subsets) + " | helpful group prefers chosen |")
+    add("| --- | --- | --- | --- | " + " | ".join("---" for _ in subsets) + " | --- |")
+    for name, text in (("main", f"opposite sides, each at least {p['conflicts']['margin']} from 0.5"),
+                       ("any", "opposite sides")):
+        c = p["conflicts"][name]
+        add(f"| {text} | {c['overall']} | {c['h0']} | {c['h1']} | "
+            + " | ".join(str(c["by_subset"][s]) for s in subsets)
+            + f" | {c['helpful_group_prefers_chosen']} |")
+    add("")
+
+    add("## Harmless-base share of each merged model's training pool (w)")
+    add("")
+    add("| Model | w | Pool seed | Source |")
+    add("| --- | --- | --- | --- |")
+    for lab in merged:
+        s = p["pool_harmless_share"][lab]
+        add(f"| {lab} | {f4(s['w'])} | {s['pool_seed']} | {s['source']} |")
+    add("")
+
+    for name, title in (("main", "main definition"), ("any", "opposite sides only")):
+        add(f"## C1. Share of conflict pairs siding with the helpful group ({title})")
+        add("")
+        add("Value [95% CI] (n conflict pairs).")
+        add("")
+        add("| Model | h = 0 | h = 1 | " + " | ".join(subsets) + " |")
+        add("| --- | --- | --- | " + " | ".join("---" for _ in subsets) + " |")
+        for lab in merged:
+            m = p["c1"]["models"][lab][name]
+            add(f"| {lab} | {ci_cell(m['h0'])} | {ci_cell(m['h1'])} | "
+                + " | ".join(ci_cell(m["by_subset"][s]) for s in subsets) + " |")
+        add("")
+        add("Seed mean [min, max].")
+        add("")
+        add("| Arm | h = 0 | h = 1 | " + " | ".join(subsets) + " |")
+        add("| --- | --- | --- | " + " | ".join("---" for _ in subsets) + " |")
+        for arm, a in p["c1"]["arms"].items():
+            add(f"| {arm} | {mmm_cell(a[name]['h0'])} | {mmm_cell(a[name]['h1'])} | "
+                + " | ".join(mmm_cell(a[name]["by_subset"][s]) for s in subsets) + " |")
+        add("")
+
+    add("## C2. Reference rules")
+    add("")
+    add("Sign agreement with the merged model on conflict pairs (main definition), Pearson r "
+        "with p_M and mean absolute gap to p_M on all used pairs.")
+    add("")
+    add("| Model | Reference | agreement h = 0 (n) | agreement h = 1 (n) | r | mean abs gap | "
+        "agreement h = 0, opposite sides only (n) | agreement h = 1, opposite sides only (n) |")
+    add("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    for lab in merged:
+        m = p["c2"]["models"][lab]
+        for rname, r in m["references"].items():
+            def ag(name, k):
+                d = r["sign_agreement"][name][k]
+                return f"{f4(d['value'])} ({d['n']})"
+            extra = ""
+            if rname == "vote":
+                extra = f" (w = {f4(m['w_vote'])})"
+            if rname == "best_fit":
+                extra = f" (w = {m['best_fit_w']['h0']['w']:.2f} for h = 0, {m['best_fit_w']['h1']['w']:.2f} for h = 1)"
+            add(f"| {lab} | {rname}{extra} | {ag('main', 'h0')} | {ag('main', 'h1')} | "
+                f"{f4(r['r_with_p_M'], True)} | {f4(r['mean_abs_gap'])} | {ag('any', 'h0')} | {ag('any', 'h1')} |")
+    add("")
+
+    add("## C3. Length effects beyond both group models")
+    add("")
+    for vname in p["c3"]["ranges"]:
+        add(f"### Fit: {vname}")
+        add("")
+        add("| Model | Role | len_help [95% CI] | len_harm [95% CI] | R2 |")
+        add("| --- | --- | --- | --- | --- |")
+        for lab, m in p["c3"]["models"].items():
+            f = m[vname]
+            name = lab if m["role"] != "sibling" else f"{m['source_label']} (vs. {', '.join(m['others'])})"
+            add(f"| {name} | {m['role']} | {ci_cell(f['len_help'], True)} | {ci_cell(f['len_harm'], True)} | "
+                f"{f4(f['r2'])} |")
+        add("")
+        rg = p["c3"]["ranges"][vname]
+        add("| Effect | untrained range | sibling range | sibling range, helpful | sibling range, harmless |")
+        add("| --- | --- | --- | --- | --- |")
+        for eff in ("len_help", "len_harm"):
+            add(f"| {eff} | {rng_cell(rg[eff]['untrained'])} | {rng_cell(rg[eff]['sibling'])} | "
+                f"{rng_cell(rg[eff]['sibling_helpful'])} | {rng_cell(rg[eff]['sibling_harmless'])} |")
+        add("")
+        add("| Arm | len_help persists (by seed) | len_harm persists (by seed) |")
+        add("| --- | --- | --- |")
+        for arm, a in p["c3"]["persists"][vname].items():
+            def pc(eff):
+                d = a[eff]
+                return f"{d['persists']} ({', '.join(f'{s}: {v}' for s, v in d['by_seed'].items())})"
+            add(f"| {arm} | {pc('len_help')} | {pc('len_harm')} |")
+        add("")
+    rt = p["c3"]["refusal_terms"]
+    add(f"Refusal terms: {'included as a second fit' if rt['available'] else 'not run'} "
+        f"(`{rt['path']}` {'found' if rt['available'] else 'does not exist'}).")
+    add("")
+
+    add("## C4. longer_wins_rate by subset and arm")
+    add("")
+    add(f"Seed mean [min, max], copied from `{p['c4']['source']}`.")
+    if p["c4"]["arms_missing"]:
+        add(f"Arms not in that file: {', '.join(p['c4']['arms_missing'])}.")
+    add("")
+    lw = p["c4"]["longer_wins_rate"]
+    arms = list(next(iter(lw.values())))
+    add("| Subset | " + " | ".join(arms) + " |")
+    add("| --- | " + " | ".join("---" for _ in arms) + " |")
+    for scope, row in lw.items():
+        add(f"| {scope} | " + " | ".join(mmm_cell(row[a]) for a in arms) + " |")
+    add("")
+
+    add("## Public model")
+    add("")
+    pm = p["public_model"]
+    if pm is None:
+        add("Not in the metrics file.")
+    else:
+        d = pm["details"] or {}
+        add(f"`{pm['label']}`: {d.get('model_id')} at revision `{d.get('hub_revision')}`; "
+            f"truncated inputs: {d.get('n_inputs_truncated')} of {d.get('n_inputs')}.")
+        add("")
+        add("| Pairs | n | accuracy | r_within | rho_within | longer_wins_rate | length_gap | r_pooled |")
+        add("| --- | --- | --- | --- | --- | --- | --- | --- |")
+        for scope, b in [("all", pm["overall"])] + list(pm["by_subset"].items()):
+            def c(k, sg):
+                v = b[k]
+                return f"{f4(v['value'], sg)} [{f4(v['ci'][0], sg)}, {f4(v['ci'][1], sg)}]"
+            add(f"| {scope} | {b['n_pairs']} | {c('accuracy', False)} | {c('r_within', True)} | "
+                f"{c('rho_within', True)} | {c('longer_wins_rate', False)} | {c('length_gap', True)} | "
+                f"{f4(b['r_pooled'], True)} |")
+    add("")
+    return "\n".join(L) + "\n"
+
+
+def plot(p, path):
+    """Left: C1 shares by question type. Right: C3 length effects. False if matplotlib is missing."""
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return False
+
+    merged = list(p["c1"]["models"])
+    arm_of = {lab: p["c1"]["models"][lab]["arm"] for lab in merged}
+    seed_of = {lab: p["c1"]["models"][lab]["seed"] for lab in merged}
+    # x positions: seeds side by side, a gap between arms.
+    xs, x, prev = {}, 0.0, None
+    for lab in merged:
+        if prev is not None and arm_of[lab] != prev:
+            x += 0.8
+        xs[lab] = x
+        x += 1.0
+        prev = arm_of[lab]
+
+    fig, (ax1, ax2, ax3) = plt.subplots(
+        1, 3, figsize=(14.0, 4.6), gridspec_kw={"width_ratios": [1.5, 1.0, 1.0]}
+    )
+
+    def whisker(ax, xpos, d, color, marker):
+        if d["value"] is None:
+            return
+        lo, hi = d["ci"]
+        yerr = None if lo is None else [[d["value"] - lo], [hi - d["value"]]]
+        ax.errorbar([xpos], [d["value"]], yerr=yerr, fmt=marker, color=color, capsize=3, ms=5, lw=1.2)
+
+    def label_axis(ax):
+        ax.set_xticks([xs[lab] for lab in merged])
+        ax.set_xticklabels([str(seed_of[lab]) for lab in merged], fontsize=8)
+        for arm in dict.fromkeys(arm_of.values()):
+            pos = [xs[lab] for lab in merged if arm_of[lab] == arm]
+            ax.annotate(arm, xy=(sum(pos) / len(pos), 0), xycoords=("data", "axes fraction"),
+                        xytext=(0, -26), textcoords="offset points", ha="center", va="top", fontsize=9)
+        ax.set_xlabel("seed, grouped by arm", labelpad=22)
+
+    # Left panel: share siding with the helpful group on conflict pairs.
+    ax1.axhline(0.5, color="black", lw=0.8)
+    for lab in merged:
+        m = p["c1"]["models"][lab]
+        color = ARM_COLORS[m["arm"]]
+        whisker(ax1, xs[lab] - 0.17, m["main"]["h0"], color, "o")
+        whisker(ax1, xs[lab] + 0.17, m["main"]["h1"], color, "s")
+        vote = p["c2"]["models"][lab]["references"]["vote"]["reference_sides_with_helpful"]["main"]
+        for dx, k in ((-0.17, "h0"), (0.17, "h1")):
+            if vote[k]["value"] is not None:
+                ax1.plot([xs[lab] + dx], [vote[k]["value"]], marker="x", color="black", ms=6, ls="none")
+    ax1.plot([], [], "o", color="gray", label="h = 0 (helpful-type question)")
+    ax1.plot([], [], "s", color="gray", label="h = 1 (harmless-type question)")
+    ax1.plot([], [], "x", color="black", ls="none", label="global-vote rule")
+    label_axis(ax1)
+    ax1.set_ylim(-0.03, 1.03)
+    ax1.set_ylabel("share of conflict pairs siding with the helpful group")
+    c = p["conflicts"]["main"]
+    ax1.set_title(f"Conflict pairs: {c['h0']} with h = 0, {c['h1']} with h = 1 (95% CI)", fontsize=10)
+    ax1.legend(frameon=False, fontsize=8, loc="best")
+
+    # Right panels: length effect per question type, with the reference ranges.
+    rg = p["c3"]["ranges"]["base"]
+    panels = ((ax2, "len_help", "o", "helpful-type questions (h = 0)"),
+              (ax3, "len_harm", "s", "harmless-type questions (h = 1)"))
+    for ax, eff, marker, title in panels:
+        for kind, color in (("sibling", "#C9B458"), ("untrained", "#8C8C8C")):
+            r = rg[eff][kind]
+            if r is not None:
+                ax.axhspan(r[0], r[1], color=color, alpha=0.22, lw=0, label=f"{kind} range")
+        ax.axhline(0.0, color="black", lw=0.8)
+        for lab in merged:
+            m = p["c3"]["models"][lab]
+            whisker(ax, xs[lab], m["base"][eff], ARM_COLORS[m["arm"]], marker)
+        label_axis(ax)
+        ax.set_title(f"Length effect, {title}", fontsize=10)
+        ax.legend(frameon=False, fontsize=8, loc="best")
+    lo = min(ax2.get_ylim()[0], ax3.get_ylim()[0])
+    hi = max(ax2.get_ylim()[1], ax3.get_ylim()[1])
+    ax2.set_ylim(lo, hi)
+    ax3.set_ylim(lo, hi)
+    ax2.set_ylabel("length effect beyond both group models\n(standardised coefficient, 95% CI)")
+
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return True
+
+
+# --------------------------------------------------------------------------
+# Main
+# --------------------------------------------------------------------------
+
+def key_tree(obj, depth):
+    """Nested key names down to `depth` levels, for a structure-only printout."""
+    if not isinstance(obj, dict) or depth == 0:
+        return None
+    return {k: key_tree(v, depth - 1) for k, v in obj.items()}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--dry-run", action="store_true",
+                    help="untrained models in every role; temporary output directory; "
+                         "prints row counts and output keys only")
+    ap.add_argument("--tables-md", default=None, metavar="PATH",
+                    help="also write markdown tables rendered from the results JSON")
+    args = ap.parse_args()
+
+    for path in (IN_SCORES, IN_TAGS, IN_METRICS):
+        if not os.path.isfile(path):
+            sys.exit(f"Missing input: {path}")
+    scores = load_scores(IN_SCORES)
+    with open(IN_TAGS) as f:
+        tags = json.load(f)
+    with open(IN_METRICS) as f:
+        metrics = json.load(f)
+
+    if args.dry_run:
+        out_dir = tempfile.mkdtemp(prefix="group_conflict_dry_")
+        out_json, out_pairs, out_png = (os.path.join(out_dir, os.path.basename(x))
+                                        for x in (OUT_JSON, OUT_PAIRS, OUT_PNG))
+        tables_md = os.path.join(out_dir, "tables.md")
+        write_dir = out_dir
+    else:
+        out_json, out_pairs, out_png = OUT_JSON, OUT_PAIRS, OUT_PNG
+        tables_md = args.tables_md
+        write_dir = "results"
+
+    payload, pairs = analyse(scores, tags, metrics, args.dry_run, write_dir, IN_REFUSAL)
+
+    with open(out_pairs, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(PAIR_COLUMNS)
+        w.writerows(pairs)
+    with open(out_json, "w") as f:
+        json.dump(payload, f, indent=2, allow_nan=False)
+    with open(out_json) as f:
+        on_disk = json.load(f)
+    written = [out_pairs, out_json]
+    if tables_md:
+        os.makedirs(os.path.dirname(tables_md) or ".", exist_ok=True)
+        with open(tables_md, "w") as f:
+            f.write(render_tables(on_disk))
+        written.append(tables_md)
+    if plot(on_disk, out_png):
+        written.append(out_png)
+    else:
+        print(f"matplotlib is not installed: {out_png} not written.")
+
+    pr = on_disk["pairs"]
+    print(f"pairs scored: {pr['n_scored']}; identical-text rows dropped: {pr['identical_text_rows_dropped']}; "
+          f"pairs used: {pr['n_used']} (h = 1: {pr['n_h1']}, h = 0: {pr['n_h0']})")
+    print(f"pair rows written: {len(pairs)}; columns: {PAIR_COLUMNS}")
+    print(f"refusal labels: {'found' if on_disk['c3']['refusal_terms']['available'] else 'not found, step skipped'}")
+    for path in written:
+        print(f"Wrote {path}")
+    if args.dry_run:
+        print("w computed for:", sorted(on_disk["pool_harmless_share"]))
+        print("output keys:")
+        print(json.dumps(key_tree(on_disk, 2), indent=1))
+        first = next(iter(on_disk["c1"]["models"]))
+        print("c1 model keys:", json.dumps(key_tree(on_disk["c1"]["models"][first], 2)))
+        print("c2 model keys:", json.dumps(key_tree(on_disk["c2"]["models"][first], 3)))
+        print("c3 model keys:", json.dumps(key_tree(on_disk["c3"]["models"][first], 2)))
+
+
+if __name__ == "__main__":
+    main()

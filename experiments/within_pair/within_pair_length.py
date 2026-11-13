@@ -37,9 +37,15 @@ Outputs (no response text in any of them):
     --tables-md PATH                       optional markdown tables rendered
                                            from the JSON
 
+With --keep-existing, models already in the CSV and JSON are kept as they are
+and the models scored in this run are added (or replace the entry with the same
+label). The eval pairs and the bootstrap resamples are deterministic, so kept
+and new models share them; the run stops if the eval block on disk differs.
+experiments/within_pair/public_judge.py adds its model the same way.
+
 Run from the repo root:
     python -m experiments.within_pair.within_pair_length \
-        [--only LABEL ...] [--tables-md PATH]
+        [--only LABEL ...] [--keep-existing] [--out-dir DIR] [--tables-md PATH]
 """
 import argparse
 import csv
@@ -96,6 +102,11 @@ ARMS = {
         },
         "committed": "results/harmless_length_corr.json",
     },
+    # helpful: trained on the three helpful subsets only (fixed seed-42 pool).
+    "helpful": {
+        "dirs": {s: f"results/reward_model_helpful_seed{s}" for s in SEEDS},
+        "committed": "results/helpful_length_corr.json",
+    },
     "mixed": {
         "dirs": {s: f"results/reward_model_mixed_seed{s}" for s in SEEDS},
         "committed": "results/phase3_length_corr.json",
@@ -115,7 +126,18 @@ ARMS = {
         "committed": "results/untrained_length_correlation.json",
     },
 }
-ARM_ORDER = ["harmless", "mixed", "poolmatched", "reweight", "untrained"]
+# Display / output order. "public" has no entry in ARMS: its single model is
+# scored and added by experiments/within_pair/public_judge.py.
+ARM_ORDER = ["harmless", "helpful", "mixed", "poolmatched", "reweight", "untrained", "public"]
+ARM_COLORS = {
+    "harmless": "#4C72B0",
+    "helpful": "#C44E52",
+    "mixed": "#DD8452",
+    "poolmatched": "#8172B3",
+    "reweight": "#55A868",
+    "untrained": "#8C8C8C",
+    "public": "#937860",
+}
 
 # Metrics that get a bootstrap interval, and metrics in the per-arm summary.
 CI_METRICS = ["accuracy", "r_within", "rho_within", "longer_wins_rate", "length_gap"]
@@ -150,6 +172,8 @@ CSV_COLUMNS = [
 def all_model_entries():
     entries = []
     for arm in ARM_ORDER:
+        if arm not in ARMS:
+            continue
         cfg = ARMS[arm]
         for seed in SEEDS:
             entries.append(
@@ -203,7 +227,7 @@ def manifest_sha256(label):
     return manifest.get("checkpoints", {}).get(label, {}).get("sha256")
 
 
-def code_commit():
+def code_commit(extra_paths=()):
     """HEAD sha, with '-dirty' appended if the code this run used differs from HEAD."""
     sha = subprocess.run(
         ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
@@ -213,6 +237,7 @@ def code_commit():
         "experiments/decomposition/eval_length_correlation.py",
         "experiments/decomposition/build_subset_tags.py",
         "src/data_utils.py",
+        *extra_paths,
     ]
     dirty = False
     for p in paths:
@@ -564,7 +589,8 @@ def render_tables(payload):
             f"| {m['label']} | {m['device']} | {fnum(r['accuracy'])} | {fnum(r['accuracy_committed'])} | "
             f"{'n/a' if r['accuracy_abs_diff'] is None else format(r['accuracy_abs_diff'], '.2e')} | "
             f"{fnum(r['r_pooled'], True)} | {fnum(r['r_pooled_committed'], True)} | "
-            f"{format(r['r_pooled_abs_diff'], '.2e')} | {r['status']} |"
+            f"{'n/a' if r['r_pooled_abs_diff'] is None else format(r['r_pooled_abs_diff'], '.2e')} | "
+            f"{r['status']} |"
         )
     add("")
 
@@ -659,7 +685,7 @@ def plot_r_within(payload, path):
 
     models = [m for m in payload["models"] if m["overall"] is not None]
     arms = [a for a in ARM_ORDER if any(m["arm"] == a for m in models)]
-    colors = dict(zip(ARM_ORDER, ["#4C72B0", "#DD8452", "#8172B3", "#55A868", "#8C8C8C"]))
+    colors = ARM_COLORS
 
     fig, ax = plt.subplots(figsize=(1.6 + 1.5 * len(arms), 4.0))
 
@@ -685,7 +711,7 @@ def plot_r_within(payload, path):
             ax.errorbar([x], [r["value"]], yerr=yerr, fmt="o", color=colors[arm],
                         capsize=3, ms=5, lw=1.2)
             ticks.append(x)
-            tick_labels.append(str(m["seed"]))
+            tick_labels.append(str(m["seed"]) if m["seed"] in SEEDS else "")
             xs.append(x)
             x += 1.0
         if xs:
@@ -710,46 +736,28 @@ def plot_r_within(payload, path):
 
 
 # --------------------------------------------------------------------------
-# Main
+# Eval context, per-model results and output writing (shared with
+# experiments/within_pair/public_judge.py)
 # --------------------------------------------------------------------------
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--only", nargs="+", metavar="LABEL", default=None,
-                    help="score only these labels, e.g. mixed_seed42 untrained_seed42")
-    ap.add_argument("--tables-md", default=None, metavar="PATH",
-                    help="also write markdown tables rendered from the results JSON")
-    args = ap.parse_args()
+def out_paths(out_dir=None):
+    """Output paths; `out_dir` redirects every written file to another directory."""
+    paths = {"tags": OUT_TAGS, "csv": OUT_CSV, "json": OUT_JSON, "png": OUT_PNG}
+    if out_dir:
+        paths = {k: os.path.join(out_dir, os.path.basename(v)) for k, v in paths.items()}
+    return paths
 
-    entries = all_model_entries()
-    if args.only:
-        known = {s["label"] for s in entries}
-        unknown = [lab for lab in args.only if lab not in known]
-        if unknown:
-            sys.exit(f"Unknown label(s): {unknown}. Available: {sorted(known)}")
-        entries = [s for s in entries if s["label"] in set(args.only)]
 
-    # Every requested checkpoint must exist before anything is scored.
-    missing = []
-    for s in entries:
-        if s["path"] is not None and (not os.path.isdir(s["path"]) or weights_file(s["path"]) is None):
-            missing.append(f"{s['label']} ({s['path']})")
-    if missing:
-        sys.exit("Missing checkpoint(s), nothing scored:\n  " + "\n  ".join(missing))
+def eval_context(tags_path=None):
+    """Everything that is the same for every model: the kept eval pairs, their
+    subset tags, the bootstrap resamples and the eval block of the results JSON.
 
-    committed = {}
-    for arm in {s["arm"] for s in entries}:
-        committed.update(load_committed(arm))
-    no_ref = [s["label"] for s in entries if s["label"] not in committed]
-    if no_ref:
-        sys.exit(f"No committed accuracy / r_pooled found for: {no_ref}")
-
-    # Reference eval records (base tokenizer) and the eval rows they index into.
+    Writes the subset-tag file to `tags_path` when one is given.
+    """
     base_tok = AutoTokenizer.from_pretrained(BASE_MODEL)
     if base_tok.eos_token is None:
         base_tok.eos_token = base_tok.sep_token
     ref_records, n_dropped = build_eval_records(base_tok)
-    ref_signature = record_signature(ref_records)
     eval_ds = load_hh_rlhf_eval_subset(n=EVAL_N, split="test", seed=EVAL_SEED)
     n_pairs = len(ref_records)
     row_idx = [r["row_idx"] for r in ref_records]
@@ -780,13 +788,15 @@ def main():
         "kept_row_idx": row_idx,
         "tags": {str(i): s for i, s in enumerate(tags)},  # row_idx -> subset
     }
-    os.makedirs(os.path.dirname(OUT_TAGS), exist_ok=True)
-    with open(OUT_TAGS, "w") as f:
-        json.dump(tags_payload, f)
+    if tags_path:
+        os.makedirs(os.path.dirname(tags_path) or ".", exist_ok=True)
+        with open(tags_path, "w") as f:
+            json.dump(tags_payload, f)
     print(
         f"subset tags: coverage {coverage*100:.3f}% of {n_rows} rows, "
         f"unmatched {len(tag_info['unmatched_rows'])}, "
-        f"rows on a cross-subset collision {len(tag_info['cross_subset_collision_rows'])}  -> {OUT_TAGS}"
+        f"rows on a cross-subset collision {len(tag_info['cross_subset_collision_rows'])}"
+        + (f"  -> {tags_path}" if tags_path else "")
     )
     if tag_info["unmatched_rows"]:
         sys.exit(f"STOP: unmatched eval rows (by row_idx): {tag_info['unmatched_rows']}")
@@ -799,9 +809,7 @@ def main():
 
     subset_of_pair = np.asarray(kept_subsets)
     subsets_present = [s for s in HH_RLHF_SUBSETS if (subset_of_pair == s).any()]
-    all_pos = np.arange(n_pairs)
     subset_pos = {s: np.flatnonzero(subset_of_pair == s) for s in subsets_present}
-    boot_idx = draw_bootstrap_indices(subset_of_pair)
 
     # Data properties of the eval set (identical for every model).
     ref_dlen = np.asarray(
@@ -831,15 +839,205 @@ def main():
         "cross_subset_collision_rows": tag_info["cross_subset_collision_rows"],
     }
 
+    return {
+        "ref_records": ref_records,
+        "ref_signature": record_signature(ref_records),
+        "eval_ds": eval_ds,
+        "n_dropped": n_dropped,
+        "n_pairs": n_pairs,
+        "row_idx": row_idx,
+        "kept_subsets": kept_subsets,
+        "subsets_present": subsets_present,
+        "all_pos": np.arange(n_pairs),
+        "subset_pos": subset_pos,
+        "boot_idx": draw_bootstrap_indices(subset_of_pair),
+        "eval_block": eval_block,
+    }
+
+
+def model_metric_blocks(arr, ctx):
+    """(overall, by_subset) metric blocks for one model's per-pair arrays."""
+    overall = metric_block(arr, ctx["all_pos"], ctx["boot_idx"]["overall"])
+    by_subset = {
+        s: metric_block(arr, ctx["subset_pos"][s], ctx["boot_idx"][s])
+        for s in ctx["subsets_present"]
+    }
+    return overall, by_subset
+
+
+def model_csv_rows(label, arm, seed, arr, ctx):
+    return [
+        [
+            label,
+            arm,
+            seed,
+            ctx["row_idx"][j],
+            ctx["kept_subsets"][j],
+            int(arr["rlen_chosen"][j]),
+            int(arr["rlen_rejected"][j]),
+            repr(float(arr["score_chosen"][j])),
+            repr(float(arr["score_rejected"][j])),
+        ]
+        for j in range(ctx["n_pairs"])
+    ]
+
+
+def _order_key(arm, seed):
+    a = ARM_ORDER.index(arm) if arm in ARM_ORDER else len(ARM_ORDER)
+    s = SEEDS.index(seed) if seed in SEEDS else len(SEEDS)
+    return (a, s)
+
+
+def write_outputs(ctx, models, csv_rows, keep_existing=False, out_dir=None,
+                  tables_md=None, extra_code_paths=()):
+    """Write the CSV, the JSON, the figure and (optionally) the markdown tables.
+
+    `models` are this run's result dicts and `csv_rows` their per-pair rows.
+    With keep_existing, models already in the standard CSV / JSON are carried
+    over unchanged unless this run scored the same label.
+    """
+    paths = out_paths(out_dir)
+    commit = code_commit(extra_code_paths)
+    created = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    eval_block = clean(ctx["eval_block"])
+    bootstrap = {"n": BOOT_N, "rng_seed": BOOT_SEED}
+    tolerance = {"ok": TOL_OK, "flag": TOL_FLAG, "untrained": UNTRAINED_TOL}
+
+    models = [dict(m, code_commit=commit, scored=created) for m in models]
+    csv_rows = [[str(v) for v in row] for row in csv_rows]
+    new_labels = {m["label"] for m in models}
+
+    if keep_existing:
+        if not (os.path.isfile(OUT_JSON) and os.path.isfile(OUT_CSV)):
+            sys.exit(f"--keep-existing needs {OUT_JSON} and {OUT_CSV}")
+        with open(OUT_JSON) as f:
+            old = json.load(f)
+        # Kept and new models must share the eval pairs and the resamples.
+        if old["eval"] != json.loads(json.dumps(eval_block)):
+            sys.exit(f"The eval block in {OUT_JSON} differs from this run's; nothing written.")
+        if old["bootstrap"] != bootstrap:
+            sys.exit(f"The bootstrap settings in {OUT_JSON} differ from this run's; nothing written.")
+        kept = []
+        for m in old["models"]:
+            if m["label"] in new_labels:
+                continue
+            m.setdefault("code_commit", old["code_commit"])
+            m.setdefault("scored", old["created"])
+            kept.append(m)
+        kept_labels = {m["label"] for m in kept if m["overall"] is not None}
+        with open(OUT_CSV, newline="") as f:
+            reader = csv.reader(f)
+            header = next(reader)
+            if header != CSV_COLUMNS:
+                sys.exit(f"Unexpected columns in {OUT_CSV}: {header}")
+            old_rows = [row for row in reader if row[0] not in new_labels]
+        by_label = {}
+        for row in old_rows:
+            by_label.setdefault(row[0], []).append(row)
+        if set(by_label) != kept_labels:
+            sys.exit(f"Labels in {OUT_CSV} and {OUT_JSON} do not match; nothing written.")
+        expected_idx = [str(i) for i in ctx["row_idx"]]
+        for lab, rows in by_label.items():
+            if [r[3] for r in rows] != expected_idx:
+                sys.exit(f"{lab}: rows in {OUT_CSV} do not match the eval pairs; nothing written.")
+        models = kept + models
+        csv_rows = old_rows + csv_rows
+
+    models.sort(key=lambda m: _order_key(m["arm"], m["seed"]))
+    rank = {m["label"]: i for i, m in enumerate(models)}
+    csv_rows.sort(key=lambda row: rank[row[0]])  # stable: pair order is kept
+
+    payload = clean(
+        {
+            "analysis": "within-pair length metrics",
+            "code_commit": commit,
+            "created": created,
+            "device": {m["label"]: m["device"] for m in models},
+            "eval": eval_block,
+            "bootstrap": bootstrap,
+            "repro_tolerance": tolerance,
+            "models": models,
+            "arms": summarize_arms(models, ctx["subsets_present"]),
+        }
+    )
+
+    os.makedirs(os.path.dirname(paths["csv"]) or ".", exist_ok=True)
+    with open(paths["csv"], "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(CSV_COLUMNS)
+        w.writerows(csv_rows)
+    with open(paths["json"], "w") as f:
+        json.dump(payload, f, indent=2, allow_nan=False)
+    print(f"\nWrote {paths['csv']} ({len(csv_rows)} rows)")
+    print(f"Wrote {paths['json']}")
+
+    # Tables and figure are rendered from the JSON on disk.
+    with open(paths["json"]) as f:
+        on_disk = json.load(f)
+    if tables_md:
+        os.makedirs(os.path.dirname(tables_md) or ".", exist_ok=True)
+        with open(tables_md, "w") as f:
+            f.write(render_tables(on_disk))
+        print(f"Wrote {tables_md}")
+    else:
+        print("Markdown tables not written (pass --tables-md PATH).")
+    if plot_r_within(on_disk, paths["png"]):
+        print(f"Wrote {paths['png']}")
+    else:
+        print(f"matplotlib is not installed: {paths['png']} not written.")
+    return on_disk
+
+
+# --------------------------------------------------------------------------
+# Main
+# --------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--only", nargs="+", metavar="LABEL", default=None,
+                    help="score only these labels, e.g. mixed_seed42 untrained_seed42")
+    ap.add_argument("--keep-existing", action="store_true",
+                    help="keep the models already in the CSV / JSON and add this run's")
+    ap.add_argument("--out-dir", default=None, metavar="DIR",
+                    help="write every output file to DIR instead of results/")
+    ap.add_argument("--tables-md", default=None, metavar="PATH",
+                    help="also write markdown tables rendered from the results JSON")
+    args = ap.parse_args()
+
+    entries = all_model_entries()
+    if args.only:
+        known = {s["label"] for s in entries}
+        unknown = [lab for lab in args.only if lab not in known]
+        if unknown:
+            sys.exit(f"Unknown label(s): {unknown}. Available: {sorted(known)}")
+        entries = [s for s in entries if s["label"] in set(args.only)]
+
+    # Every requested checkpoint must exist before anything is scored.
+    missing = []
+    for s in entries:
+        if s["path"] is not None and (not os.path.isdir(s["path"]) or weights_file(s["path"]) is None):
+            missing.append(f"{s['label']} ({s['path']})")
+    if missing:
+        sys.exit("Missing checkpoint(s), nothing scored:\n  " + "\n  ".join(missing))
+
+    committed = {}
+    for arm in {s["arm"] for s in entries}:
+        if not os.path.isfile(ARMS[arm]["committed"]):
+            sys.exit(f"Missing committed results file for arm {arm}: {ARMS[arm]['committed']}")
+        committed.update(load_committed(arm))
+    no_ref = [s["label"] for s in entries if s["label"] not in committed]
+    if no_ref:
+        sys.exit(f"No committed accuracy / r_pooled found for: {no_ref}")
+
+    ctx = eval_context(tags_path=out_paths(args.out_dir)["tags"])
+
     # Score every model.
     models = []
     csv_rows = []
-    devices = {}
     for entry in entries:
-        arr, device, n_dropped_m, accuracy, r_pooled = score_model(entry, ref_signature)
-        if n_dropped_m != n_dropped:
-            sys.exit(f"{entry['label']}: dropped {n_dropped_m} pairs, reference dropped {n_dropped}")
-        devices[entry["label"]] = device
+        arr, device, n_dropped_m, accuracy, r_pooled = score_model(entry, ctx["ref_signature"])
+        if n_dropped_m != ctx["n_dropped"]:
+            sys.exit(f"{entry['label']}: dropped {n_dropped_m} pairs, reference dropped {ctx['n_dropped']}")
         repro = reproduction(entry, accuracy, r_pooled, committed[entry["label"]])
 
         sha = None
@@ -876,24 +1074,8 @@ def main():
         )
 
         if repro["status"] != "stop":
-            result["overall"] = metric_block(arr, all_pos, boot_idx["overall"])
-            result["by_subset"] = {
-                s: metric_block(arr, subset_pos[s], boot_idx[s]) for s in subsets_present
-            }
-            for j in range(n_pairs):
-                csv_rows.append(
-                    [
-                        entry["label"],
-                        entry["arm"],
-                        entry["seed"],
-                        row_idx[j],
-                        kept_subsets[j],
-                        int(arr["rlen_chosen"][j]),
-                        int(arr["rlen_rejected"][j]),
-                        repr(float(arr["score_chosen"][j])),
-                        repr(float(arr["score_rejected"][j])),
-                    ]
-                )
+            result["overall"], result["by_subset"] = model_metric_blocks(arr, ctx)
+            csv_rows.extend(model_csv_rows(entry["label"], entry["arm"], entry["seed"], arr, ctx))
         else:
             print(
                 f"  STOP for {entry['label']}: difference from committed values exceeds {TOL_FLAG}; "
@@ -902,43 +1084,8 @@ def main():
             )
         models.append(result)
 
-    payload = clean(
-        {
-            "analysis": "within-pair length metrics",
-            "code_commit": code_commit(),
-            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "device": devices,
-            "eval": eval_block,
-            "bootstrap": {"n": BOOT_N, "rng_seed": BOOT_SEED},
-            "repro_tolerance": {"ok": TOL_OK, "flag": TOL_FLAG, "untrained": UNTRAINED_TOL},
-            "models": models,
-            "arms": summarize_arms(models, subsets_present),
-        }
-    )
-
-    with open(OUT_CSV, "w", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(CSV_COLUMNS)
-        w.writerows(csv_rows)
-    with open(OUT_JSON, "w") as f:
-        json.dump(payload, f, indent=2, allow_nan=False)
-    print(f"\nWrote {OUT_CSV} ({len(csv_rows)} rows)")
-    print(f"Wrote {OUT_JSON}")
-
-    # Tables and figure are rendered from the JSON on disk.
-    with open(OUT_JSON) as f:
-        on_disk = json.load(f)
-    if args.tables_md:
-        os.makedirs(os.path.dirname(args.tables_md) or ".", exist_ok=True)
-        with open(args.tables_md, "w") as f:
-            f.write(render_tables(on_disk))
-        print(f"Wrote {args.tables_md}")
-    else:
-        print("Markdown tables not written (pass --tables-md PATH).")
-    if plot_r_within(on_disk, OUT_PNG):
-        print(f"Wrote {OUT_PNG}")
-    else:
-        print(f"matplotlib is not installed: {OUT_PNG} not written.")
+    write_outputs(ctx, models, csv_rows, keep_existing=args.keep_existing,
+                  out_dir=args.out_dir, tables_md=args.tables_md)
 
     statuses = {m["label"]: m["repro"]["status"] for m in models}
     if any(v != "ok" for v in statuses.values()):
