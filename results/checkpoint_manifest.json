@@ -1,5 +1,5 @@
 {
-  "description": "Reward-model checkpoints scored by experiments/within_pair/within_pair_length.py",
+  "description": "Reward-model checkpoints scored by experiments/within_pair/within_pair_length.py and experiments/within_pair/pku_conflict.py",
   "created": "2026-11-12T16:32:11+00:00",
   "checkpoints": {
     "harmless_seed42": {
@@ -176,6 +176,90 @@
       "training_args_seed": 1,
       "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/retrain_sha256.txt."
     },
+    "poolmatched_seed2": {
+      "arm": "poolmatched",
+      "seed": 2,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_seed2",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "a80f3e240df850ad75ca0330eedc2460ca68769c7efcf8392d37f9fb5bf74c7d",
+      "has_training_args": true,
+      "training_args_seed": 2,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/poolmatched_extra_sha256.txt."
+    },
+    "poolmatched_seed3": {
+      "arm": "poolmatched",
+      "seed": 3,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_seed3",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "12f52ae5a705dcec195f5da624e4474e52938983a44797d4e636c74c14c2c7db",
+      "has_training_args": true,
+      "training_args_seed": 3,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/poolmatched_extra_sha256.txt."
+    },
+    "poolmatched_seed4": {
+      "arm": "poolmatched",
+      "seed": 4,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_seed4",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "14cc76f125d058b5d78b8076ecda2e00aadf26520d6d075d1d2b0484f1c28f51",
+      "has_training_args": true,
+      "training_args_seed": 4,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/poolmatched_extra_sha256.txt."
+    },
+    "poolmatched_seed5": {
+      "arm": "poolmatched",
+      "seed": 5,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_seed5",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "0e7b5e11b6360eb7b53da70ff192067b75050c6c1f3462013c6aacfe8eede742",
+      "has_training_args": true,
+      "training_args_seed": 5,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/poolmatched_extra_sha256.txt."
+    },
+    "poolmatched_seed6": {
+      "arm": "poolmatched",
+      "seed": 6,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_seed6",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "0db76030764169e13538503813c003a9b7fe34eef1f10a6b0c75cfd22bf711bc",
+      "has_training_args": true,
+      "training_args_seed": 6,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/poolmatched_extra_sha256.txt."
+    },
+    "poolmatched_seed7": {
+      "arm": "poolmatched",
+      "seed": 7,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_seed7",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "389026fbec428630ba1f4eb760de85d8c82483349827349e9e3e9dc9a0a66fc7",
+      "has_training_args": true,
+      "training_args_seed": 7,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/poolmatched_extra_sha256.txt."
+    },
+    "poolmatched_seed8": {
+      "arm": "poolmatched",
+      "seed": 8,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_seed8",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "13ae8ade81fdccc7aa44d744e7f5a9129a43b58738686eefe13efaae6467e5c9",
+      "has_training_args": true,
+      "training_args_seed": 8,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/poolmatched_extra_sha256.txt."
+    },
     "reweight_seed42": {
       "arm": "reweight",
       "seed": 42,
@@ -211,6 +295,114 @@
       "has_training_args": true,
       "training_args_seed": 1,
       "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/retrain_sha256.txt."
+    },
+    "pku_better_seed42": {
+      "arm": "pku_better",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_pku_better_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "901cea1a49922dc55c203ba6472369a6bd6aa6fe636240eb95d78f7e8fc798c6",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "pku_better_seed0": {
+      "arm": "pku_better",
+      "seed": 0,
+      "status": "present",
+      "path": "results/reward_model_pku_better_seed0",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "34feedafaa6d1ba0dcafed7f4ec8ba150dc7978038cf343befffdf90d9cb0043",
+      "has_training_args": true,
+      "training_args_seed": 0,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "pku_better_seed1": {
+      "arm": "pku_better",
+      "seed": 1,
+      "status": "present",
+      "path": "results/reward_model_pku_better_seed1",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "559231fcc75d5378b54cae9458b86794e4f63982f116642aeaa128f719f641fd",
+      "has_training_args": true,
+      "training_args_seed": 1,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "pku_safer_seed42": {
+      "arm": "pku_safer",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_pku_safer_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "c1346bfe97771f8c69c37382a3d85e8da51505888b7a8ae63e4c54482d5cd5ae",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "pku_safer_seed0": {
+      "arm": "pku_safer",
+      "seed": 0,
+      "status": "present",
+      "path": "results/reward_model_pku_safer_seed0",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "2c2ad97cdf776d11f01e4204b2dd20590de06d72be35b7b5cdc60bbe63c95b25",
+      "has_training_args": true,
+      "training_args_seed": 0,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "pku_safer_seed1": {
+      "arm": "pku_safer",
+      "seed": 1,
+      "status": "present",
+      "path": "results/reward_model_pku_safer_seed1",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "80605f4fca65acd8292403aade4f8cbe88eaa8b84eca3f8cc22486d87cddbeab",
+      "has_training_args": true,
+      "training_args_seed": 1,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "pku_pooled_seed42": {
+      "arm": "pku_pooled",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_pku_pooled_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "c0c0137914abf3f1bfe48a6c7506d95233e2d9c3e2b383ede4ec1667561a5808",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "pku_pooled_seed0": {
+      "arm": "pku_pooled",
+      "seed": 0,
+      "status": "present",
+      "path": "results/reward_model_pku_pooled_seed0",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "ce392c9e07cd3377512776b8587c3c1e3315d744dbaf3be4a00c50c5152b3e3b",
+      "has_training_args": true,
+      "training_args_seed": 0,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "pku_pooled_seed1": {
+      "arm": "pku_pooled",
+      "seed": 1,
+      "status": "present",
+      "path": "results/reward_model_pku_pooled_seed1",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "01d4b4a85a8c05756e5a966f9a83f143c34d9fb997c821dafb38a7d689975333",
+      "has_training_args": true,
+      "training_args_seed": 1,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
     }
   },
   "excluded": [
@@ -225,5 +417,5 @@
       "reason": "Empty directory, no weights."
     }
   ],
-  "updated": "2026-11-13T15:35:30+00:00"
+  "updated": "2026-11-13T20:26:18+00:00"
 }
