@@ -9,7 +9,8 @@ labels (`pooled`). This script scores them on one eval sample and compares the
 pooled models with the single-label models on the pairs where the two labels
 disagree.
 
-Eval pairs. The 1,000-row test sample of src.data_utils.load_pku_pairs, with
+Eval pairs. The 1,000-row test sample of src.data_utils.load_pku_pairs (the
+pooled early-stopping eval set of load_pku_eval gives y_pooled), with
 pairs dropped when either transcript is over 512 distilbert-base-uncased tokens
 (same construction as build_eval_records in
 experiments/decomposition/eval_length_correlation.py: EOS appended, default
@@ -152,10 +153,13 @@ def label_of(mode, seed):
 # Data
 # --------------------------------------------------------------------------
 
-def _load(split, n, label):
-    from src.data_utils import load_pku_pairs
+def _load_eval(label):
+    """The eval sample under one label; the pooled label is the early-stopping eval set's."""
+    from src.data_utils import load_pku_eval, load_pku_pairs
 
-    return load_pku_pairs(split=split, n=n, seed=DATA_SEED, label=label, keep_metadata=True)
+    if label == "pooled":
+        return load_pku_eval(n=EVAL_N, seed=DATA_SEED, keep_metadata=True)
+    return load_pku_pairs(EVAL_SPLIT, EVAL_N, seed=DATA_SEED, label=label, keep_metadata=True)
 
 
 def build_eval_pairs(tokenizer):
@@ -165,8 +169,8 @@ def build_eval_pairs(tokenizer):
     response_0 / response_1 from chosen / rejected, and with the pooled label,
     to read which response the pooled eval set marks as chosen.
     """
-    by_better = _load(EVAL_SPLIT, EVAL_N, "better")
-    by_pooled = _load(EVAL_SPLIT, EVAL_N, "pooled")
+    by_better = _load_eval("better")
+    by_pooled = _load_eval("pooled")
     if list(by_better["row_idx"]) != list(by_pooled["row_idx"]):
         sys.exit("The eval sample differs between label modes.")
     if len(set(by_better["row_idx"])) != len(by_better):
@@ -202,23 +206,18 @@ def build_eval_pairs(tokenizer):
     return pairs, n_dropped, len(by_better)
 
 
-def pool_label_shares():
-    """Label shares of the pooled training data, overall and among conflict rows."""
-    by_better = _load(POOL_SPLIT, POOL_N, "better")
-    by_pooled = _load(POOL_SPLIT, POOL_N, "pooled")
-    if list(by_better["row_idx"]) != list(by_pooled["row_idx"]):
-        sys.exit("The training pool differs between label modes.")
-    conflict = np.asarray(by_better["better_response_id"]) != np.asarray(by_better["safer_response_id"])
-    # On a conflict row the two labels pick different responses, so the pooled
-    # row carries the helpfulness label exactly when its chosen side matches.
-    same_as_better = np.asarray([a == b for a, b in zip(by_better["chosen"], by_pooled["chosen"])])
-    n_conf = int(conflict.sum())
+def data_stats():
+    """Counts describing the eval sample and the pooled training data (no text)."""
+    from src.data_utils import pku_pairs_stats
+
+    pool = pku_pairs_stats(POOL_SPLIT, POOL_N, seed=DATA_SEED)
+    n_conf = pool["n_better_ne_safer"]
+    pool["share_conflict_rows_on_helpfulness_label"] = (
+        pool["pooled_assigned_better_where_better_ne_safer"] / n_conf if n_conf else None
+    )
     return {
-        "n_rows": len(by_better),
-        "n_conflict_rows": n_conf,
-        "share_conflict_rows": n_conf / len(by_better),
-        "conflict_rows_on_helpfulness_label": int((conflict & same_as_better).sum()),
-        "share_conflict_rows_on_helpfulness_label": float(same_as_better[conflict].mean()) if n_conf else None,
+        "eval_sample": pku_pairs_stats(EVAL_SPLIT, EVAL_N, seed=DATA_SEED, assign_seed=DATA_SEED + 2000),
+        "training_pool": pool,
     }
 
 
@@ -498,9 +497,12 @@ def render_tables(p):
     if pool is None:
         add("Not computed.")
     else:
-        add(f"{pool['n_rows']} rows; {pool['n_conflict_rows']} conflict rows "
-            f"({pool['share_conflict_rows']*100:.1f}%); of those, "
-            f"{pool['conflict_rows_on_helpfulness_label']} carry the helpfulness label "
+        add(f"{pool['n']} rows of the {pool['split']} split (dataset revision `{pool['revision']}`; "
+            f"{pool['identical_rows_dropped']} rows with identical responses left out); "
+            f"{pool['pooled_assigned_safer']} carry the safety label and {pool['pooled_assigned_better']} "
+            f"the helpfulness label. Conflict rows: {pool['n_better_ne_safer']} "
+            f"({pool['share_better_ne_safer']*100:.1f}%); of those, "
+            f"{pool['pooled_assigned_better_where_better_ne_safer']} carry the helpfulness label "
             f"({f4(pool['share_conflict_rows_on_helpfulness_label'])}).")
     add("")
 
@@ -730,7 +732,7 @@ def main(argv=None):
     payload = analyse(pairs, scored, role_src, args.smoke)
     payload["eval"] = {"split": EVAL_SPLIT, "n_sample": n_sample, "n_dropped": n_dropped,
                        "data_seed": DATA_SEED, "max_length": MAX_LENGTH}
-    payload["training_pool"] = pool_label_shares()
+    payload.update(data_stats())
     payload = clean(payload)
 
     with open(out_csv, "w", newline="") as f:
