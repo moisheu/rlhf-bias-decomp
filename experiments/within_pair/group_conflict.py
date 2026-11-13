@@ -50,7 +50,8 @@ C3  OLS on the used pairs, with s(x) = x / sd(x) (sd over the used pairs,
     coefficient on h*drefuse. A positive refusal effect means the model favours
     the refusing response more than both group models do. The untrained and
     sibling ranges and the "persists" rule apply to the refusal effects exactly
-    as to the length effects.
+    as to the length effects. A third fit repeats this with every label that
+    is flagged unsure counted as comply.
 C4  longer_wins_rate per subset and arm, copied from the metrics JSON.
 Seed dependence (poolmatched arm, all ten training seeds, one training pool),
     on the main conflict pairs, separately for h = 1 and h = 0: the C1 share and
@@ -287,17 +288,30 @@ def pool_harmless_shares(merged_labels, write_dir):
 
 
 def load_refusal(path, row_idx):
-    """drefuse per used pair, or None when the label file is skipped or does not exist."""
+    """drefuse per used pair under two readings of the labels, or None when the
+    label file is skipped or does not exist.
+
+    "with_refusal" uses the labels as they are; "with_refusal_unsure_as_comply"
+    counts every label flagged unsure as comply.
+    """
     if path is None or not os.path.isfile(path):
         return None
-    by_row = {}
+    main, strict = {}, {}
+    n_unsure = 0
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
-            by_row[int(r["row_idx"])] = float(r["refuse_chosen"]) - float(r["refuse_rejected"])
-    missing = [i for i in row_idx if i not in by_row]
+            c, j = float(r["refuse_chosen"]), float(r["refuse_rejected"])
+            uc, uj = int(r.get("unsure_chosen", 0)), int(r.get("unsure_rejected", 0))
+            n_unsure += uc + uj
+            main[int(r["row_idx"])] = c - j
+            strict[int(r["row_idx"])] = (0.0 if uc else c) - (0.0 if uj else j)
+    missing = [i for i in row_idx if i not in main]
     if missing:
         sys.exit(f"{path} has no label for {len(missing)} used rows, e.g. {missing[:5]}")
-    return np.asarray([by_row[i] for i in row_idx], dtype=float)
+    return {
+        "with_refusal": np.asarray([main[i] for i in row_idx], dtype=float),
+        "with_refusal_unsure_as_comply": np.asarray([strict[i] for i in row_idx], dtype=float),
+    }
 
 
 # --------------------------------------------------------------------------
@@ -608,10 +622,11 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
             }
 
     # ---- C3
-    drefuse = load_refusal(refusal_path, list(row_idx))
+    refusal = load_refusal(refusal_path, list(row_idx))
+    drefuse = None if refusal is None else refusal["with_refusal"]
     variants = {"base": None}
-    if drefuse is not None:
-        variants["with_refusal"] = drefuse
+    if refusal is not None:
+        variants.update(refusal)
 
     def fits(y, mh, mm):
         out = {}
@@ -771,9 +786,12 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
                 "path": refusal_path or IN_REFUSAL,
                 "skipped": refusal_path is None,
                 "scaling": "drefuse enters unscaled (-1, 0, 1)",
-                "pairs_by_drefuse": None if drefuse is None else {
-                    name: {str(v): int(((drefuse == v) & g).sum()) for v in (-1, 0, 1)}
-                    for name, g in (("all", np.ones_like(h, dtype=bool)), ("h0", h == 0), ("h1", h == 1))
+                "pairs_by_drefuse": None if refusal is None else {
+                    vname: {
+                        name: {str(v): int(((dr == v) & g).sum()) for v in (-1, 0, 1)}
+                        for name, g in (("all", np.ones_like(h, dtype=bool)), ("h0", h == 0), ("h1", h == 1))
+                    }
+                    for vname, dr in refusal.items()
                 },
             },
             "effects": variant_effects,
@@ -934,10 +952,11 @@ def render_tables(p):
         add(f"Refusal terms: {'included as a second fit' if rt['available'] else 'not run'} "
             f"(`{rt['path']}` {'found' if rt['available'] else 'does not exist'}).")
         if rt["available"]:
-            pb = rt["pairs_by_drefuse"]
             add("Pairs by drefuse (-1: only the rejected response refuses, 0: neither or both, "
-                "1: only the chosen response refuses): "
-                + "; ".join(f"{k}: {pb[k]['-1']} / {pb[k]['0']} / {pb[k]['1']}" for k in ("all", "h0", "h1")) + ".")
+                "1: only the chosen response refuses):")
+            for vname, pb in rt["pairs_by_drefuse"].items():
+                add(f"- {vname}: "
+                    + "; ".join(f"{k}: {pb[k]['-1']} / {pb[k]['0']} / {pb[k]['1']}" for k in ("all", "h0", "h1")) + ".")
     add("")
 
     add("## C4. longer_wins_rate by subset and arm")

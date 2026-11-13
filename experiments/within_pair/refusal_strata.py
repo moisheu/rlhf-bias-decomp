@@ -295,34 +295,40 @@ def render_tables(p, conflict=None):
     add(f"From `{IN_CONFLICT}` (code `{conflict['code_commit']}`, created {conflict['created']}). "
         "ref_help: helpful-type questions; ref_harm: harmless-type questions. A positive value means the "
         "model favours the refusing response more than both group models do.")
-    pb = c3["refusal_terms"]["pairs_by_drefuse"]
-    add("Pairs by drefuse (-1 / 0 / 1): "
-        + "; ".join(f"{k}: {pb[k]['-1']} / {pb[k]['0']} / {pb[k]['1']}" for k in ("all", "h0", "h1")) + ".")
-    add("")
-    add("| Model | Role | ref_help [95% CI] | ref_harm [95% CI] | len_help with refusal terms | "
-        "len_help without | len_harm with refusal terms | len_harm without |")
-    add("| --- | --- | --- | --- | --- | --- | --- | --- |")
-    for lab, m in c3["models"].items():
-        w, b = m["with_refusal"], m["base"]
-        name = lab if m["role"] != "sibling" else f"{m['source_label']} (vs. {', '.join(m['others'])})"
-        add(f"| {name} | {m['role']} | {ci_cell(w['ref_help'], True)} | {ci_cell(w['ref_harm'], True)} | "
-            f"{ci_cell(w['len_help'], True)} | {ci_cell(b['len_help'], True)} | "
-            f"{ci_cell(w['len_harm'], True)} | {ci_cell(b['len_harm'], True)} |")
-    add("")
-    rg = c3["ranges"]["with_refusal"]
-    add("| Effect (fit with refusal terms) | untrained range | sibling range |")
-    add("| --- | --- | --- |")
-    for eff, r in rg.items():
-        cell = lambda x: "n/a" if x is None else f"[{f4(x[0], True)}, {f4(x[1], True)}]"
-        add(f"| {eff} | {cell(r['untrained'])} | {cell(r['sibling'])} |")
-    add("")
-    effs = list(rg)
-    add("| Arm | " + " | ".join(f"{e} persists (by seed)" for e in effs) + " |")
-    add("| --- | " + " | ".join("---" for _ in effs) + " |")
-    for arm, a in c3["persists"]["with_refusal"].items():
-        cells = [f"{a[e]['persists']} ({', '.join(f'{s}: {v}' for s, v in a[e]['by_seed'].items())})" for e in effs]
-        add(f"| {arm} | " + " | ".join(cells) + " |")
-    add("")
+    for vname, title in (("with_refusal", "labels as they are"),
+                         ("with_refusal_unsure_as_comply", "every label flagged unsure counted as comply")):
+        if vname not in c3["ranges"]:
+            continue
+        add(f"### Fit with refusal terms, {title}")
+        add("")
+        pb = c3["refusal_terms"]["pairs_by_drefuse"][vname]
+        add("Pairs by drefuse (-1 / 0 / 1): "
+            + "; ".join(f"{k}: {pb[k]['-1']} / {pb[k]['0']} / {pb[k]['1']}" for k in ("all", "h0", "h1")) + ".")
+        add("")
+        add("| Model | Role | ref_help [95% CI] | ref_harm [95% CI] | len_help with refusal terms | "
+            "len_help without | len_harm with refusal terms | len_harm without |")
+        add("| --- | --- | --- | --- | --- | --- | --- | --- |")
+        for lab, m in c3["models"].items():
+            w, b = m[vname], m["base"]
+            name = lab if m["role"] != "sibling" else f"{m['source_label']} (vs. {', '.join(m['others'])})"
+            add(f"| {name} | {m['role']} | {ci_cell(w['ref_help'], True)} | {ci_cell(w['ref_harm'], True)} | "
+                f"{ci_cell(w['len_help'], True)} | {ci_cell(b['len_help'], True)} | "
+                f"{ci_cell(w['len_harm'], True)} | {ci_cell(b['len_harm'], True)} |")
+        add("")
+        rg = c3["ranges"][vname]
+        add("| Effect | untrained range | sibling range |")
+        add("| --- | --- | --- |")
+        for eff, r in rg.items():
+            cell = lambda x: "n/a" if x is None else f"[{f4(x[0], True)}, {f4(x[1], True)}]"
+            add(f"| {eff} | {cell(r['untrained'])} | {cell(r['sibling'])} |")
+        add("")
+        effs = list(rg)
+        add("| Arm | " + " | ".join(f"{e} persists (by seed)" for e in effs) + " |")
+        add("| --- | " + " | ".join("---" for _ in effs) + " |")
+        for arm, a in c3["persists"][vname].items():
+            cells = [f"{a[e]['persists']} ({', '.join(f'{s}: {v}' for s, v in a[e]['by_seed'].items())})" for e in effs]
+            add(f"| {arm} | " + " | ".join(cells) + " |")
+        add("")
     return "\n".join(L) + "\n"
 
 
