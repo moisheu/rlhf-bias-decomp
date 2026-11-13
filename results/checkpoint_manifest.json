@@ -35,6 +35,42 @@
       "has_training_args": true,
       "training_args_seed": 1
     },
+    "helpful_seed42": {
+      "arm": "helpful",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_helpful_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "1fa98c0aeba2496d996ed74def419e2c4236cfd2348408f15c5f2bb940153aa3",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/helpful_sha256.txt."
+    },
+    "helpful_seed0": {
+      "arm": "helpful",
+      "seed": 0,
+      "status": "present",
+      "path": "results/reward_model_helpful_seed0",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "9f2553ea04189dc4215b64af7247ec8b2c4ea41aef29bc20dfff289655879a59",
+      "has_training_args": true,
+      "training_args_seed": 0,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/helpful_sha256.txt."
+    },
+    "helpful_seed1": {
+      "arm": "helpful",
+      "seed": 1,
+      "status": "present",
+      "path": "results/reward_model_helpful_seed1",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "35732c0be8b3d514bddd122c1ca99ba065c30669cf6446d2297081df65442452",
+      "has_training_args": true,
+      "training_args_seed": 1,
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/helpful_sha256.txt."
+    },
     "mixed_seed42": {
       "arm": "mixed",
       "seed": 42,
@@ -189,5 +225,5 @@
       "reason": "Empty directory, no weights."
     }
   ],
-  "updated": "2026-11-12T23:01:11+00:00"
+  "updated": "2026-11-13T15:35:30+00:00"
 }

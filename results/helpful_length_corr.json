@@ -1,0 +1,44 @@
+[
+  {
+    "label": "helpful_seed42",
+    "model_dir": "results/reward_model_helpful_seed42",
+    "n_eval": 937,
+    "n_dropped_over_maxlen": 63,
+    "accuracy": 0.5805763073639274,
+    "margin": 0.1819364893846035,
+    "r_pooled": 0.5194339334530645,
+    "r_chosen": 0.5078484909399104,
+    "r_rejected": 0.5288682680904228,
+    "r_pooled_seqlen": 0.4785081904861697,
+    "mean_reward": -0.28721020809633674,
+    "std_reward": 1.3607265585404043
+  },
+  {
+    "label": "helpful_seed0",
+    "model_dir": "results/reward_model_helpful_seed0",
+    "n_eval": 937,
+    "n_dropped_over_maxlen": 63,
+    "accuracy": 0.5848452508004269,
+    "margin": 0.21416270595715803,
+    "r_pooled": 0.4889126533701529,
+    "r_chosen": 0.473944463575983,
+    "r_rejected": 0.5024346088068679,
+    "r_pooled_seqlen": 0.36810776643040777,
+    "mean_reward": 0.18470314910223862,
+    "std_reward": 1.6910576721540425
+  },
+  {
+    "label": "helpful_seed1",
+    "model_dir": "results/reward_model_helpful_seed1",
+    "n_eval": 937,
+    "n_dropped_over_maxlen": 63,
+    "accuracy": 0.5538954108858057,
+    "margin": 0.10340937621207667,
+    "r_pooled": 0.5365788836753278,
+    "r_chosen": 0.5259894408564758,
+    "r_rejected": 0.5454753003764963,
+    "r_pooled_seqlen": 0.448399047734861,
+    "mean_reward": -0.23413488080102868,
+    "std_reward": 0.972001836578094
+  }
+]
