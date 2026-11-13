@@ -46,6 +46,16 @@ C3  OLS on the used pairs, with s(x) = x / sd(x) (sd over the used pairs,
     refuse_rejected), drefuse = refuse_chosen - refuse_rejected and h*drefuse
     are added and the length effects are reported with and without them.
 C4  longer_wins_rate per subset and arm, copied from the metrics JSON.
+Seed dependence (poolmatched arm, all ten training seeds, one training pool),
+    on the main conflict pairs, separately for h = 1 and h = 0: the C1 share and
+    its bootstrap standard error per seed; mean, SD (ddof 1), minimum and maximum
+    across seeds and the ratio of that SD to the mean bootstrap standard error;
+    Cochran's Q on the pairs x seeds table of "sides with the helpful group";
+    per pair, the number of seeds siding with the helpful group, with the share
+    of pairs where all seeds agree and the share where the minority side has at
+    least three seeds; and the Spearman correlation between each seed's best
+    training step (trainer_state.json) and its h = 1 share. The block is
+    computed only when all ten seeds are in the scores file.
 
 Uncertainty. The 1,000 resamples of the eval pairs are the ones
 within_pair_length.py draws (same generator seed and draw order), restricted to
@@ -57,14 +67,16 @@ Outputs (no response text in any of them):
     results/group_conflict.json
     results/group_conflict_pairs.csv
     results/group_conflict.png          (needs matplotlib)
+    results/seed_dependence.png         (needs matplotlib; only with ten seeds)
     --tables-md PATH                    optional markdown tables rendered from
                                         the JSON
 
 --dry-run checks the plumbing without any single-group or merged model's
 scores: untrained models stand in for every role (two per group, since three
 exist: seeds 42 and 0 as the helpful group, 0 and 1 as the harmless group, and
-the untrained model of the same seed for each merged label). It writes to a
-temporary directory and prints only row counts and output keys.
+the untrained model of the same seed for each merged label; the ten seeds of
+the seed-dependence block cycle through the three untrained models). It writes
+to a temporary directory and prints only row counts and output keys.
 
 Run from the repo root:
     python -m experiments.within_pair.group_conflict [--dry-run] [--tables-md PATH]
@@ -79,11 +91,13 @@ from datetime import datetime, timezone
 
 import numpy as np
 from datasets import load_dataset
+from scipy.stats import spearmanr
 
 from experiments.decomposition.build_subset_tags import key_of
 from experiments.decomposition.eval_length_correlation import EVAL_N, EVAL_SEED, pearson
 from experiments.within_pair.within_pair_length import (
     ARM_COLORS,
+    ARMS,
     BOOT_N,
     BOOT_SEED,
     SEEDS,
@@ -104,6 +118,7 @@ POOL_TAGS = "results/mixed_pool_subset_tags_seed{seed}.json"
 OUT_JSON = "results/group_conflict.json"
 OUT_PAIRS = "results/group_conflict_pairs.csv"
 OUT_PNG = "results/group_conflict.png"
+OUT_SEED_PNG = "results/seed_dependence.png"
 
 THIS_FILE = "experiments/within_pair/group_conflict.py"
 
@@ -113,6 +128,8 @@ CONFLICT_MARGIN = 0.05
 POOL_N = 30000
 POOL_SEED_FIXED = 42          # poolmatched and reweight train on this pool
 MERGED_ARMS = ["mixed", "poolmatched", "reweight"]
+SEED_ARM = "poolmatched"      # arm of the seed-dependence block
+MIN_MINORITY = 3              # seeds on the minority side for a "substantial split"
 TABLE_ARMS = ["helpful", "harmless", "mixed", "poolmatched", "reweight", "untrained", "public"]
 W_GRID = np.round(np.arange(101) / 100.0, 2)
 
@@ -363,6 +380,74 @@ def length_effects(y, X, terms, counts):
     }
 
 
+def best_step(model_dir):
+    """Step of the best checkpoint recorded in a run's trainer_state.json, or None."""
+    path = os.path.join(model_dir, "trainer_state.json")
+    if not os.path.isfile(path):
+        return None
+    with open(path) as f:
+        return json.load(f).get("best_global_step")
+
+
+def seed_block(sides, mask, counts):
+    """Seed-dependence statistics for one set of pairs.
+
+    `sides` maps label -> 0/1 array over the used pairs ("sides with the helpful
+    group"); `mask` selects the pairs; `counts` are the resample draw counts.
+    """
+    from statsmodels.stats.contingency_tables import cochrans_q
+
+    labels = list(sides)
+    n = int(mask.sum())
+    per_seed = {}
+    for lab in labels:
+        d = share_with_ci(sides[lab], mask, counts)
+        se = None
+        if n:
+            c = counts[:, mask]
+            tot = c.sum(axis=1)
+            ok = tot > 0
+            se = float(np.std((c[ok] @ sides[lab][mask].astype(float)) / tot[ok], ddof=1))
+        per_seed[lab] = dict(d, se_boot=se)
+    out = {"n_pairs": n, "n_seeds": len(labels), "per_seed": per_seed}
+    if not n:
+        out.update({"across_seeds": None, "cochran_q": None, "split_pairs": None})
+        return out
+
+    vals = np.array([per_seed[lab]["value"] for lab in labels])
+    ses = np.array([per_seed[lab]["se_boot"] for lab in labels])
+    sd = float(vals.std(ddof=1)) if len(vals) > 1 else None
+    mean_se = float(ses.mean())
+    out["across_seeds"] = {
+        "mean": float(vals.mean()),
+        "sd": sd,
+        "sd_ddof": 1,
+        "min": float(vals.min()),
+        "max": float(vals.max()),
+        "mean_boot_se": mean_se,
+        "sd_over_mean_boot_se": (sd / mean_se) if sd is not None and mean_se > 0 else None,
+    }
+
+    table = np.column_stack([sides[lab][mask].astype(int) for lab in labels])  # pairs x seeds
+    try:
+        q = cochrans_q(table, return_object=True)
+        out["cochran_q"] = {"statistic": float(q.statistic), "df": int(q.df), "pvalue": float(q.pvalue)}
+    except Exception as e:  # degenerate table (e.g. every seed identical)
+        out["cochran_q"] = {"statistic": None, "df": None, "pvalue": None, "error": type(e).__name__}
+
+    k = len(labels)
+    n_helpful = table.sum(axis=1)
+    minority = np.minimum(n_helpful, k - n_helpful)
+    out["split_pairs"] = {
+        "n_pairs": n,
+        "pairs_by_n_seeds_helpful": [int((n_helpful == j).sum()) for j in range(k + 1)],
+        "share_unanimous": float((minority == 0).mean()),
+        "min_minority": MIN_MINORITY,
+        "share_substantial_split": float((minority >= MIN_MINORITY).mean()),
+    }
+    return out
+
+
 def value_range(fits, key):
     vals = [f[key]["value"] for f in fits]
     return [min(vals), max(vals)] if vals else None
@@ -561,8 +646,37 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
                     per_seed[str(s)] = outside(ci, rng["untrained"]) and outside(ci, rng["sibling"])
                 c3_persists[vname][arm][eff] = {"persists": all(per_seed.values()), "by_seed": per_seed}
 
+    # ---- Seed dependence of the C1 share (poolmatched arm, every training seed)
+    seed_arm_seeds = list(ARMS[SEED_ARM]["dirs"])
+    seed_labels = [f"{SEED_ARM}_seed{s}" for s in seed_arm_seeds]
+    if dry_run:
+        seed_src = {lab: untrained[i % len(untrained)] for i, lab in enumerate(seed_labels)}
+    else:
+        seed_src = {lab: lab for lab in seed_labels}
+    seed_missing = [lab for lab, src in seed_src.items() if src not in present]
+    seed_dep = {"arm": SEED_ARM, "seeds": seed_arm_seeds, "pairs": "main conflict pairs",
+                "available": not seed_missing}
+    if seed_missing:
+        seed_dep["missing"] = seed_missing
+    else:
+        sides = {lab: (np.sign(margin[src]) == helpful_side) for lab, src in seed_src.items()}
+        steps = {lab: best_step(ARMS[SEED_ARM]["dirs"][s]) for lab, s in zip(seed_labels, seed_arm_seeds)}
+        seed_dep["sources"] = seed_src
+        seed_dep["best_step"] = steps
+        for k, g in groups.items():
+            seed_dep[k] = seed_block(sides, conflicts["main"] & g, counts)
+        rho = {"rho": None, "pvalue": None, "n": 0}
+        have = [lab for lab in seed_labels
+                if steps[lab] is not None and seed_dep["h1"]["per_seed"][lab]["value"] is not None]
+        if len(have) >= 3:
+            r = spearmanr([steps[lab] for lab in have],
+                          [seed_dep["h1"]["per_seed"][lab]["value"] for lab in have])
+            rho = {"rho": float(r.statistic), "pvalue": float(r.pvalue), "n": len(have)}
+        seed_dep["spearman_best_step_vs_h1_share"] = rho
+
     # ---- C4 and the public model's rows, copied from the metrics JSON
     c4 = {"source": IN_METRICS, "arms_missing": [a for a in TABLE_ARMS if a not in metrics["arms"]]}
+    c4["seeds"] = {arm: metrics["arms"][arm]["seeds"] for arm in TABLE_ARMS if arm in metrics["arms"]}
     c4["longer_wins_rate"] = {
         scope: {
             arm: (metrics["arms"][arm]["overall"] if scope == "all" else metrics["arms"][arm]["by_subset"][scope])[
@@ -639,6 +753,7 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
             "persists": c3_persists,
         },
         "c4": c4,
+        "seed_dependence": seed_dep,
         "public_model": public_block,
     }
     return clean(payload), pairs
@@ -790,6 +905,8 @@ def render_tables(p):
     add("## C4. longer_wins_rate by subset and arm")
     add("")
     add(f"Seed mean [min, max], copied from `{p['c4']['source']}`.")
+    add("Seeds per arm: " + "; ".join(
+        f"{arm} {', '.join(str(x) for x in seeds)}" for arm, seeds in p["c4"]["seeds"].items()) + ".")
     if p["c4"]["arms_missing"]:
         add(f"Arms not in that file: {', '.join(p['c4']['arms_missing'])}.")
     add("")
@@ -800,6 +917,55 @@ def render_tables(p):
     for scope, row in lw.items():
         add(f"| {scope} | " + " | ".join(mmm_cell(row[a]) for a in arms) + " |")
     add("")
+
+    sd = p["seed_dependence"]
+    add(f"## Seed dependence of the C1 share ({sd['arm']} arm, one training pool)")
+    add("")
+    if not sd["available"]:
+        add(f"Not computed: these seeds are not in the scores file: {', '.join(sd['missing'])}.")
+        add("")
+    else:
+        add(f"Main conflict pairs. Seeds: {', '.join(str(x) for x in sd['seeds'])}.")
+        add("")
+        add("| Seed | best step | h = 1 share [95% CI] | bootstrap SE | h = 0 share [95% CI] | bootstrap SE |")
+        add("| --- | --- | --- | --- | --- | --- |")
+        for lab in sd["h1"]["per_seed"]:
+            a, b = sd["h1"]["per_seed"][lab], sd["h0"]["per_seed"][lab]
+            add(f"| {lab} | {sd['best_step'][lab]} | {ci_cell(a)} | {f4(a['se_boot'])} | "
+                f"{ci_cell(b)} | {f4(b['se_boot'])} |")
+        add("")
+        add("| Pairs | n pairs | mean | SD | min | max | mean bootstrap SE | SD / mean bootstrap SE | "
+            "Cochran's Q (df) | p |")
+        add("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        for k, name in (("h1", "h = 1"), ("h0", "h = 0")):
+            b = sd[k]
+            a, q = b["across_seeds"], b["cochran_q"]
+            if a is None:
+                add(f"| {name} | {b['n_pairs']} | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |")
+                continue
+            pv = "n/a" if q["pvalue"] is None else format(q["pvalue"], ".2e")
+            add(f"| {name} | {b['n_pairs']} | {f4(a['mean'])} | {f4(a['sd'])} | {f4(a['min'])} | {f4(a['max'])} | "
+                f"{f4(a['mean_boot_se'])} | {'n/a' if a['sd_over_mean_boot_se'] is None else format(a['sd_over_mean_boot_se'], '.2f')} | "
+                f"{'n/a' if q['statistic'] is None else format(q['statistic'], '.2f')} ({q['df']}) | {pv} |")
+        add("")
+        add("Per pair, the number of seeds siding with the helpful group.")
+        add("")
+        add("| Pairs | n pairs | all seeds agree | minority side has at least "
+            f"{MIN_MINORITY} seeds | pairs by number of seeds (0 .. {len(sd['seeds'])}) |")
+        add("| --- | --- | --- | --- | --- |")
+        for k, name in (("h1", "h = 1"), ("h0", "h = 0")):
+            sp = sd[k]["split_pairs"]
+            if sp is None:
+                add(f"| {name} | {sd[k]['n_pairs']} | n/a | n/a | n/a |")
+                continue
+            add(f"| {name} | {sp['n_pairs']} | {f4(sp['share_unanimous'])} | {f4(sp['share_substantial_split'])} | "
+                f"{', '.join(str(x) for x in sp['pairs_by_n_seeds_helpful'])} |")
+        add("")
+        r = sd["spearman_best_step_vs_h1_share"]
+        add(f"Spearman correlation between best step and the h = 1 share: "
+            f"{f4(r['rho'], True)} (p = {'n/a' if r['pvalue'] is None else format(r['pvalue'], '.3f')}, "
+            f"n = {r['n']} seeds).")
+        add("")
 
     add("## Public model")
     add("")
@@ -915,6 +1081,60 @@ def plot(p, path):
     return True
 
 
+def plot_seeds(p, path):
+    """Per-seed C1 shares with intervals, and the per-pair seed counts for h = 1."""
+    sd = p["seed_dependence"]
+    if not sd["available"] or sd["h1"]["split_pairs"] is None:
+        return False
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return False
+
+    labels = list(sd["h1"]["per_seed"])
+    color = ARM_COLORS[sd["arm"]]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.3), gridspec_kw={"width_ratios": [1.5, 1.0]})
+
+    ax1.axhline(0.5, color="black", lw=0.8)
+    for i, lab in enumerate(labels):
+        for dx, k, marker in ((-0.15, "h0", "o"), (0.15, "h1", "s")):
+            d = sd[k]["per_seed"][lab]
+            if d["value"] is None:
+                continue
+            lo, hi = d["ci"]
+            ax1.errorbar([i + dx], [d["value"]], yerr=[[d["value"] - lo], [hi - d["value"]]],
+                         fmt=marker, color=color, capsize=3, ms=5, lw=1.2)
+    for k, ls in (("h0", ":"), ("h1", "--")):
+        a = sd[k]["across_seeds"]
+        if a is not None:
+            ax1.axhline(a["mean"], color=color, lw=0.9, ls=ls)
+    ax1.plot([], [], "o", color=color, label=f"h = 0 (helpful-type), n = {sd['h0']['n_pairs']}")
+    ax1.plot([], [], "s", color=color, label=f"h = 1 (harmless-type), n = {sd['h1']['n_pairs']}")
+    ax1.plot([], [], color=color, lw=0.9, ls="--", label="mean over seeds")
+    ax1.set_xticks(range(len(labels)))
+    ax1.set_xticklabels([str(x) for x in sd["seeds"]])
+    ax1.set_xlabel(f"training seed ({sd['arm']} arm, one training pool)")
+    ax1.set_ylim(-0.03, 1.03)
+    ax1.set_ylabel("share of conflict pairs siding with the helpful group")
+    ax1.set_title("Per-seed share on conflict pairs (95% CI)", fontsize=10)
+    ax1.legend(frameon=False, fontsize=8, loc="best")
+
+    hist = sd["h1"]["split_pairs"]["pairs_by_n_seeds_helpful"]
+    ax2.bar(range(len(hist)), hist, color=color, width=0.8)
+    ax2.set_xticks(range(len(hist)))
+    ax2.set_xlabel(f"seeds (of {len(labels)}) siding with the helpful group")
+    ax2.set_ylabel("conflict pairs")
+    ax2.set_title(f"Harmless-type conflict pairs (n = {sd['h1']['n_pairs']})", fontsize=10)
+
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return True
+
+
 # --------------------------------------------------------------------------
 # Main
 # --------------------------------------------------------------------------
@@ -946,12 +1166,12 @@ def main():
 
     if args.dry_run:
         out_dir = tempfile.mkdtemp(prefix="group_conflict_dry_")
-        out_json, out_pairs, out_png = (os.path.join(out_dir, os.path.basename(x))
-                                        for x in (OUT_JSON, OUT_PAIRS, OUT_PNG))
+        out_json, out_pairs, out_png, out_seed_png = (
+            os.path.join(out_dir, os.path.basename(x)) for x in (OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG))
         tables_md = os.path.join(out_dir, "tables.md")
         write_dir = out_dir
     else:
-        out_json, out_pairs, out_png = OUT_JSON, OUT_PAIRS, OUT_PNG
+        out_json, out_pairs, out_png, out_seed_png = OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG
         tables_md = args.tables_md
         write_dir = "results"
 
@@ -975,6 +1195,8 @@ def main():
         written.append(out_png)
     else:
         print(f"matplotlib is not installed: {out_png} not written.")
+    if plot_seeds(on_disk, out_seed_png):
+        written.append(out_seed_png)
 
     pr = on_disk["pairs"]
     print(f"pairs scored: {pr['n_scored']}; identical-text rows dropped: {pr['identical_text_rows_dropped']}; "
@@ -991,6 +1213,8 @@ def main():
         print("c1 model keys:", json.dumps(key_tree(on_disk["c1"]["models"][first], 2)))
         print("c2 model keys:", json.dumps(key_tree(on_disk["c2"]["models"][first], 3)))
         print("c3 model keys:", json.dumps(key_tree(on_disk["c3"]["models"][first], 2)))
+        sd = on_disk["seed_dependence"]
+        print("seed-dependence keys:", json.dumps(key_tree({k: v for k, v in sd.items() if k != "h0"}, 2)))
 
 
 if __name__ == "__main__":

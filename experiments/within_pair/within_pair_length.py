@@ -76,6 +76,8 @@ from src.data_utils import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset
 
 BASE_MODEL = "distilbert-base-uncased"
 SEEDS = [42, 0, 1]
+# Additional training seeds of the poolmatched arm (same pool, same settings).
+POOLMATCHED_EXTRA_SEEDS = [2, 3, 4, 5, 6, 7, 8]
 
 BOOT_N = 1000
 BOOT_SEED = 20261023
@@ -114,8 +116,12 @@ ARMS = {
     # poolmatched and reweight are both trained on the fixed seed-42 mixed pool
     # (poolmatched without weights, reweight with per-pair importance weights).
     "poolmatched": {
-        "dirs": {s: f"results/reward_model_poolmatched_seed{s}" for s in SEEDS},
+        "dirs": {
+            s: f"results/reward_model_poolmatched_seed{s}" for s in SEEDS + POOLMATCHED_EXTRA_SEEDS
+        },
         "committed": "results/retrain_length_corr.json",
+        # Reference values for the additional seeds live in a second file.
+        "committed_extra": "results/poolmatched_extra_length_corr.json",
     },
     "reweight": {
         "dirs": {s: f"results/reward_model_reweight_seed{s}" for s in SEEDS},
@@ -169,13 +175,21 @@ CSV_COLUMNS = [
 # Model list
 # --------------------------------------------------------------------------
 
+def arm_seeds(arm):
+    """Seeds of an arm, in output order."""
+    cfg = ARMS.get(arm)
+    if cfg is None or cfg["dirs"] is None:
+        return list(SEEDS)
+    return list(cfg["dirs"])
+
+
 def all_model_entries():
     entries = []
     for arm in ARM_ORDER:
         if arm not in ARMS:
             continue
         cfg = ARMS[arm]
-        for seed in SEEDS:
+        for seed in arm_seeds(arm):
             entries.append(
                 {
                     "label": f"{arm}_seed{seed}",
@@ -215,6 +229,10 @@ def load_committed(arm):
             f"untrained_seed{seed}": {"accuracy": None, "r_pooled": v["pooled_r"]}
             for seed, v in data.items()
         }
+    extra = ARMS[arm].get("committed_extra")
+    if extra and os.path.isfile(extra):
+        with open(extra) as f:
+            data = data + json.load(f)
     return {r["label"]: {"accuracy": r["accuracy"], "r_pooled": r["r_pooled"]} for r in data}
 
 
@@ -711,7 +729,7 @@ def plot_r_within(payload, path):
             ax.errorbar([x], [r["value"]], yerr=yerr, fmt="o", color=colors[arm],
                         capsize=3, ms=5, lw=1.2)
             ticks.append(x)
-            tick_labels.append(str(m["seed"]) if m["seed"] in SEEDS else "")
+            tick_labels.append(str(m["seed"]) if m["seed"] >= 0 else "")
             xs.append(x)
             x += 1.0
         if xs:
@@ -884,7 +902,8 @@ def model_csv_rows(label, arm, seed, arr, ctx):
 
 def _order_key(arm, seed):
     a = ARM_ORDER.index(arm) if arm in ARM_ORDER else len(ARM_ORDER)
-    s = SEEDS.index(seed) if seed in SEEDS else len(SEEDS)
+    seeds = arm_seeds(arm)
+    s = seeds.index(seed) if seed in seeds else len(seeds)
     return (a, s)
 
 
@@ -970,6 +989,24 @@ def write_outputs(ctx, models, csv_rows, keep_existing=False, out_dir=None,
         json.dump(payload, f, indent=2, allow_nan=False)
     print(f"\nWrote {paths['csv']} ({len(csv_rows)} rows)")
     print(f"Wrote {paths['json']}")
+
+    if keep_existing:
+        # The kept models must be on disk exactly as they were before this run.
+        with open(paths["csv"], newline="") as f:
+            reader = csv.reader(f)
+            next(reader)
+            written = {}
+            for row in reader:
+                written.setdefault(row[0], []).append(row)
+        with open(paths["json"]) as f:
+            written_models = {m["label"]: m for m in json.load(f)["models"]}
+        for m in kept:
+            lab = m["label"]
+            if written.get(lab, []) != by_label.get(lab, []):
+                sys.exit(f"{lab}: per-pair rows changed while keeping existing models")
+            if written_models.get(lab) != m:
+                sys.exit(f"{lab}: results entry changed while keeping existing models")
+        print(f"Kept {len(kept)} existing models unchanged.")
 
     # Tables and figure are rendered from the JSON on disk.
     with open(paths["json"]) as f:
