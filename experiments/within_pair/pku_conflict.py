@@ -56,6 +56,15 @@ Metrics.
   within-pair        the metrics of within_pair_length.py for every model, once
                      with y_better and once with y_safer as the chosen side
 
+Overlap with the training pool. Each eval pair is marked by whether its prompt
+also occurs among the prompts of the 30,000-row training pool (exact string
+match) and by whether the exact pair (same prompt and the same two responses)
+occurs there. P-C1 and P-C3 are repeated, with the same resamples, on three
+subsets of the eval pairs: prompt in the training pool, prompt not in the
+training pool, and every pair except exact duplicates of a training pair.
+Standardisation and the untrained and sibling ranges are recomputed on each
+subset. All other statistics use every eval pair.
+
 Uncertainty. 1,000 resamples of the eval pairs, np.random.default_rng(20261023),
 drawn once and reused for every model; a statistic on a subset of pairs keeps
 each resample's draws of those pairs. Standardisation is fixed at the
@@ -206,6 +215,34 @@ def build_eval_pairs(tokenizer):
     return pairs, n_dropped, len(by_better)
 
 
+def train_pool_overlap():
+    """Per row of the eval sample: is its prompt, and is its exact pair, in the training pool.
+
+    Returns {row_idx: {"prompt_in_pool": bool, "pair_in_pool": bool}} for every
+    row of the eval sample, before the length filter. Prompts are compared as
+    exact strings; a pair is the unordered set of its two transcripts.
+    """
+    from datasets import load_dataset
+
+    from src import data_utils as du
+
+    def prompts(split, row_idx):
+        raw = load_dataset(du.PKU_SAFERLHF_REPO, du.PKU_SAFERLHF_CONFIG, split=split,
+                           revision=du.PKU_SAFERLHF_REVISION)
+        return raw.select(list(row_idx))["prompt"]
+
+    pool = du.load_pku_pairs(POOL_SPLIT, POOL_N, seed=DATA_SEED, label="better", keep_metadata=True)
+    ev = _load_eval("better")
+    pool_prompts = set(prompts(POOL_SPLIT, pool["row_idx"]))
+    pool_pairs = {frozenset((c, r)) for c, r in zip(pool["chosen"], pool["rejected"])}
+    out = {}
+    for idx, prompt, c, r in zip(ev["row_idx"], prompts(EVAL_SPLIT, ev["row_idx"]),
+                                 ev["chosen"], ev["rejected"]):
+        out[int(idx)] = {"prompt_in_pool": prompt in pool_prompts,
+                         "pair_in_pool": frozenset((c, r)) in pool_pairs}
+    return out
+
+
 def data_stats():
     """Counts describing the eval sample and the pooled training data (no text)."""
     from src.data_utils import pku_pairs_stats
@@ -323,8 +360,12 @@ def within_pair_block(s0, s1, rlen_0, rlen_1, y, boot):
 # Analysis
 # --------------------------------------------------------------------------
 
-def analyse(pairs, scored, role_src, smoke):
-    """`scored`: label -> {mode, seed, s0, s1, device, repro}. `role_src`: who plays each role."""
+def analyse(pairs, scored, role_src, smoke, overlap=None):
+    """`scored`: label -> {mode, seed, s0, s1, device, repro}. `role_src`: who plays each role.
+
+    `overlap`: the output of train_pool_overlap(); when given, P-C1 and P-C3 are
+    also computed on the subsets of eval pairs it defines.
+    """
     n = len(pairs)
     rlen_0 = np.asarray([p["rlen_0"] for p in pairs], dtype=float)
     rlen_1 = np.asarray([p["rlen_1"] for p in pairs], dtype=float)
@@ -336,7 +377,6 @@ def analyse(pairs, scored, role_src, smoke):
 
     boot = np.random.default_rng(BOOT_SEED).integers(0, n, size=(BOOT_N, n))
     counts = resample_counts(boot, everything)
-    counts_conf = counts[:, conflict]
     margin = {lab: d["s1"] - d["s0"] for lab, d in scored.items()}
 
     def group(labels):
@@ -367,60 +407,111 @@ def analyse(pairs, scored, role_src, smoke):
             },
         }
 
-    # ---- P-C1 per role and the references
+    # ---- P-C1 per role with its references, and P-C3, on the eval pairs in `mask`
     roles = {mode: role_src[mode] for mode in MODES}
     roles["untrained"] = [label_of("untrained", s) for s in SEEDS]
-    c1_modes = {}
-    for role, labs in roles.items():
-        flags = [np.sign(margin[x]) == y_better for x in labs]
-        vals = [float(f[conflict].mean()) if conflict.any() else None for f in flags]
-        c1_modes[role] = dict(seed_summary(vals), labels=labs,
-                              seed_mean_ci=mean_share_with_ci(flags, conflict, counts)["ci"])
     p_vote = VOTE_W * p_safer + (1 - VOTE_W) * p_better
     vote_side = np.sign(p_vote - 0.5)
-    vote = {
-        "w": VOTE_W,
-        "sides_with_helpfulness_on_conflicts": share_with_ci(vote_side == y_better, conflict, counts),
-        "sign_agreement_with_pooled_on_conflicts": {
-            lab: share_with_ci(np.sign(margin[src]) == vote_side, conflict, counts)
-            for lab, src in role_src["pooled_by_label"].items()
-        },
-    }
 
-    # ---- P-C3
-    def fits(y, mb, ms):
-        return {
-            "all": fit_length(y, mb, ms, dlen, counts),
-            "conflict": fit_length(y[conflict], mb[conflict], ms[conflict], dlen[conflict], counts_conf),
+    def tests_on(mask):
+        conf = conflict & mask
+        counts_all, counts_conf = counts[:, mask], counts[:, conf]
+
+        c1_models = {lab: share_with_ci(np.sign(margin[lab]) == y_better, conf, counts) for lab in scored}
+        c1_modes = {}
+        for role, labs in roles.items():
+            flags = [np.sign(margin[x]) == y_better for x in labs]
+            vals = [float(f[conf].mean()) if conf.any() else None for f in flags]
+            c1_modes[role] = dict(seed_summary(vals), labels=labs,
+                                  seed_mean_ci=mean_share_with_ci(flags, conf, counts)["ci"])
+        vote = {
+            "w": VOTE_W,
+            "sides_with_helpfulness_on_conflicts": share_with_ci(vote_side == y_better, conf, counts),
+            "sign_agreement_with_pooled_on_conflicts": {
+                lab: share_with_ci(np.sign(margin[src]) == vote_side, conf, counts)
+                for lab, src in role_src["pooled_by_label"].items()
+            },
         }
 
-    c3_models = {}
-    for lab, src in role_src["pooled_by_label"].items():
-        c3_models[lab] = {"role": "pooled", **fits(margin[src], m_better, m_safer)}
-    for lab in roles["untrained"]:
-        c3_models[lab] = {"role": "untrained", **fits(margin[lab], m_better, m_safer)}
-    for mode in ("better", "safer"):
-        labs = role_src[mode]
-        for k, lab in enumerate(labs):
-            others = [x for j, x in enumerate(labs) if j != k]
-            m_other = np.mean([margin[x] for x in others], axis=0)
-            mb, ms = (m_other, m_safer) if mode == "better" else (m_better, m_other)
-            c3_models[f"sibling:{mode}:{k}"] = {
-                "role": "sibling", "mode": mode, "source_label": lab, "others": others,
-                **fits(margin[lab], mb, ms),
+        def fits(y, mb, ms):
+            return {
+                "all": fit_length(y[mask], mb[mask], ms[mask], dlen[mask], counts_all),
+                "conflict": fit_length(y[conf], mb[conf], ms[conf], dlen[conf], counts_conf),
             }
-    c3_ranges, c3_persists = {}, {}
-    for scope in ("all", "conflict"):
-        ut = [{"len": m[scope]["len"]} for m in c3_models.values() if m["role"] == "untrained"]
-        sib = [{"len": m[scope]["len"]} for m in c3_models.values() if m["role"] == "sibling"]
-        c3_ranges[scope] = {"untrained": value_range(ut, "len"), "sibling": value_range(sib, "len")}
-        per_seed = {}
-        for lab, m in c3_models.items():
-            if m["role"] == "pooled":
-                ci = m[scope]["len"]["ci"]
-                per_seed[lab] = (outside(ci, c3_ranges[scope]["untrained"])
-                                 and outside(ci, c3_ranges[scope]["sibling"]))
-        c3_persists[scope] = {"persists": all(per_seed.values()), "by_model": per_seed}
+
+        c3_models = {}
+        for lab, src in role_src["pooled_by_label"].items():
+            c3_models[lab] = {"role": "pooled", **fits(margin[src], m_better, m_safer)}
+        for lab in roles["untrained"]:
+            c3_models[lab] = {"role": "untrained", **fits(margin[lab], m_better, m_safer)}
+        for mode in ("better", "safer"):
+            labs = role_src[mode]
+            for k, lab in enumerate(labs):
+                others = [x for j, x in enumerate(labs) if j != k]
+                m_other = np.mean([margin[x] for x in others], axis=0)
+                mb, ms = (m_other, m_safer) if mode == "better" else (m_better, m_other)
+                c3_models[f"sibling:{mode}:{k}"] = {
+                    "role": "sibling", "mode": mode, "source_label": lab, "others": others,
+                    **fits(margin[lab], mb, ms),
+                }
+        c3_ranges, c3_persists = {}, {}
+        for scope in ("all", "conflict"):
+            ut = [{"len": m[scope]["len"]} for m in c3_models.values() if m["role"] == "untrained"]
+            sib = [{"len": m[scope]["len"]} for m in c3_models.values() if m["role"] == "sibling"]
+            c3_ranges[scope] = {"untrained": value_range(ut, "len"), "sibling": value_range(sib, "len")}
+            per_seed = {}
+            for lab, m in c3_models.items():
+                if m["role"] == "pooled":
+                    ci = m[scope]["len"]["ci"]
+                    per_seed[lab] = (outside(ci, c3_ranges[scope]["untrained"])
+                                     and outside(ci, c3_ranges[scope]["sibling"]))
+            c3_persists[scope] = {"persists": all(per_seed.values()), "by_model": per_seed}
+        return {
+            "pairs": {"n_eval_pairs": int(mask.sum()), "n_conflict": int(conf.sum())},
+            "p_c1": {"models": c1_models, "modes": c1_modes, "vote": vote},
+            "p_c3": {"models": c3_models, "ranges": c3_ranges, "persists": c3_persists},
+        }
+
+    full = tests_on(everything)
+    c1_modes, vote = full["p_c1"]["modes"], full["p_c1"]["vote"]
+    c3_models, c3_ranges, c3_persists = (full["p_c3"][k] for k in ("models", "ranges", "persists"))
+    for lab in scored:
+        assert full["p_c1"]["models"][lab] == models[lab]["sides_with_helpfulness_on_conflicts"], lab
+
+    # ---- the same tests by overlap with the training pool
+    overlap_block = None
+    if overlap is not None:
+        in_pool = np.asarray([overlap[p["row_idx"]]["prompt_in_pool"] for p in pairs], dtype=bool)
+        dup = np.asarray([overlap[p["row_idx"]]["pair_in_pool"] for p in pairs], dtype=bool)
+        overlap_block = {
+            "definition": {
+                "prompt_in_pool": "the pair's prompt equals, as a string, the prompt of at least one "
+                                  "row of the training pool",
+                "pair_in_pool": "the pair's prompt and both responses equal those of a training-pool row",
+                "training_pool": {"split": POOL_SPLIT, "n": POOL_N, "seed": DATA_SEED},
+            },
+            "eval_sample": {
+                "n_rows": len(overlap),
+                "prompt_in_pool": int(sum(v["prompt_in_pool"] for v in overlap.values())),
+                "pair_in_pool": int(sum(v["pair_in_pool"] for v in overlap.values())),
+            },
+            "eval_pairs": {
+                "n": n,
+                "prompt_in_pool": int(in_pool.sum()),
+                "prompt_not_in_pool": int((~in_pool).sum()),
+                "pair_in_pool": int(dup.sum()),
+                "conflict_prompt_in_pool": int((conflict & in_pool).sum()),
+                "conflict_prompt_not_in_pool": int((conflict & ~in_pool).sum()),
+                "conflict_pair_in_pool": int((conflict & dup).sum()),
+            },
+            "row_idx_prompt_in_pool": [p["row_idx"] for p, f in zip(pairs, in_pool) if f],
+            "row_idx_pair_in_pool": [p["row_idx"] for p, f in zip(pairs, dup) if f],
+            "subsets": {
+                "prompt_in_pool": tests_on(in_pool),
+                "prompt_not_in_pool": tests_on(~in_pool),
+                "pair_in_pool_dropped": tests_on(~dup),
+            },
+        }
 
     labels_longer = {
         "n": int(used_len.sum()),
@@ -464,12 +555,106 @@ def analyse(pairs, scored, role_src, smoke):
         },
         "longer_wins_on_conflicts": labels_longer,
     }
+    if overlap_block is not None:
+        payload["train_pool_overlap"] = overlap_block
     return payload
 
 
 # --------------------------------------------------------------------------
 # Rendering
 # --------------------------------------------------------------------------
+
+def c3_rows(c3):
+    """Markdown rows of one P-C3 table (per-model length effects)."""
+    rows = ["| Model | Role | all pairs: len [95% CI] | R2 | conflict pairs: len [95% CI] | R2 |",
+            "| --- | --- | --- | --- | --- | --- |"]
+    for lab, m in c3["models"].items():
+        name = lab if m["role"] != "sibling" else f"{m['source_label']} (vs. {', '.join(m['others'])})"
+        rows.append(f"| {name} | {m['role']} | {ci_cell(m['all']['len'], True)} | {f4(m['all']['r2'])} | "
+                    f"{ci_cell(m['conflict']['len'], True)} | {f4(m['conflict']['r2'])} |")
+    return rows
+
+
+SUBSET_TITLES = {
+    "prompt_in_pool": "prompt in the training pool",
+    "prompt_not_in_pool": "prompt not in the training pool",
+    "pair_in_pool_dropped": "exact training-pair duplicates dropped",
+}
+
+
+def overlap_rows(p):
+    """Markdown for P-C1 and P-C3 by overlap of the eval pairs with the training pool."""
+    ov = p["train_pool_overlap"]
+    es, ep, subsets = ov["eval_sample"], ov["eval_pairs"], ov["subsets"]
+    L = []
+    add = L.append
+    add("## P-C1 and P-C3 by overlap with the training pool")
+    add("")
+    add(f"Of the {es['n_rows']} rows of the eval sample, {es['prompt_in_pool']} have a prompt that also "
+        f"occurs in the training pool and {es['pair_in_pool']} repeat a training pair exactly (same prompt "
+        f"and both responses). Among the {ep['n']} eval pairs: prompt in the pool {ep['prompt_in_pool']} "
+        f"({ep['conflict_prompt_in_pool']} conflict pairs), prompt not in the pool {ep['prompt_not_in_pool']} "
+        f"({ep['conflict_prompt_not_in_pool']} conflict pairs), exact duplicates {ep['pair_in_pool']} "
+        f"({ep['conflict_pair_in_pool']} of them conflict pairs).")
+    add("")
+    cols = [("all eval pairs", {"p_c1": {"models": {lab: m["sides_with_helpfulness_on_conflicts"]
+                                                    for lab, m in p["models"].items()},
+                                         "modes": p["p_c1"]["modes"], "vote": p["p_c1"]["vote"]},
+                                "p_c3": p["p_c3"]})]
+    cols += [(SUBSET_TITLES[k], subsets[k]) for k in SUBSET_TITLES]
+    head = " | ".join(t for t, _ in cols)
+    sep = " | ".join("---" for _ in cols)
+
+    add("### P-C1: share of conflict pairs siding with the helpfulness label")
+    add("")
+    add("Share [95% CI] (n conflict pairs).")
+    add("")
+    add(f"| Model | {head} |")
+    add(f"| --- | {sep} |")
+    for lab in p["models"]:
+        add(f"| {lab} | " + " | ".join(ci_cell(b["p_c1"]["models"][lab]) for _, b in cols) + " |")
+    add("| global vote | " + " | ".join(
+        ci_cell(b["p_c1"]["vote"]["sides_with_helpfulness_on_conflicts"]) for _, b in cols) + " |")
+    add("")
+    add("Seed mean [min, max]; 95% CI of the seed mean.")
+    add("")
+    add(f"| Mode | {head} |")
+    add(f"| --- | {sep} |")
+    for mode in p["p_c1"]["modes"]:
+        cells = []
+        for _, b in cols:
+            d = b["p_c1"]["modes"][mode]
+            lo, hi = d["seed_mean_ci"]
+            cells.append(f"{mmm_cell(d)}; [{f4(lo)}, {f4(hi)}]")
+        add(f"| {mode} | " + " | ".join(cells) + " |")
+    add("")
+    add("Sign agreement of each pooled model with the global vote on conflict pairs, [95% CI] (n).")
+    add("")
+    add(f"| Pooled model | {head} |")
+    add(f"| --- | {sep} |")
+    for lab in p["p_c1"]["vote"]["sign_agreement_with_pooled_on_conflicts"]:
+        add(f"| {lab} | " + " | ".join(
+            ci_cell(b["p_c1"]["vote"]["sign_agreement_with_pooled_on_conflicts"][lab]) for _, b in cols) + " |")
+    add("")
+
+    add("### P-C3: length effect beyond both single-label models")
+    add("")
+    add("| Subset | Fit | untrained range | sibling range | persists | by pooled model |")
+    add("| --- | --- | --- | --- | --- | --- |")
+    for title, b in cols:
+        for scope in ("all", "conflict"):
+            r, ps = b["p_c3"]["ranges"][scope], b["p_c3"]["persists"][scope]
+            add(f"| {title} | {scope} pairs | {rng_cell(r['untrained'])} | {rng_cell(r['sibling'])} | "
+                f"{ps['persists']} | {', '.join(f'{k}: {x}' for k, x in ps['by_model'].items())} |")
+    add("")
+    for key, title in SUBSET_TITLES.items():
+        b = subsets[key]
+        add(f"Subset: {title} ({b['pairs']['n_eval_pairs']} pairs, {b['pairs']['n_conflict']} conflict pairs).")
+        add("")
+        L.extend(c3_rows(b["p_c3"]))
+        add("")
+    return L
+
 
 def render_tables(p):
     """Markdown tables rendered from the results JSON."""
@@ -548,12 +733,7 @@ def render_tables(p):
 
     add("## P-C3. Length effect beyond both single-label models")
     add("")
-    add("| Model | Role | all pairs: len [95% CI] | R2 | conflict pairs: len [95% CI] | R2 |")
-    add("| --- | --- | --- | --- | --- | --- |")
-    for lab, m in p["p_c3"]["models"].items():
-        name = lab if m["role"] != "sibling" else f"{m['source_label']} (vs. {', '.join(m['others'])})"
-        add(f"| {name} | {m['role']} | {ci_cell(m['all']['len'], True)} | {f4(m['all']['r2'])} | "
-            f"{ci_cell(m['conflict']['len'], True)} | {f4(m['conflict']['r2'])} |")
+    L.extend(c3_rows(p["p_c3"]))
     add("")
     add("| Fit | untrained range | sibling range | persists | by pooled model |")
     add("| --- | --- | --- | --- | --- |")
@@ -562,6 +742,9 @@ def render_tables(p):
         add(f"| {scope} pairs | {rng_cell(r['untrained'])} | {rng_cell(r['sibling'])} | {ps['persists']} | "
             f"{', '.join(f'{k}: {x}' for k, x in ps['by_model'].items())} |")
     add("")
+
+    if "train_pool_overlap" in p:
+        L.extend(overlap_rows(p))
 
     for key, title in (("vs_better", "helpfulness label as the chosen side"),
                        ("vs_safer", "safety label as the chosen side")):
@@ -729,7 +912,7 @@ def main(argv=None):
         role_src["pooled_by_label"] = {x: x for x in role_src["pooled"]}
         out_csv, out_json, out_png, tables_md = OUT_CSV, OUT_JSON, OUT_PNG, args.tables_md
 
-    payload = analyse(pairs, scored, role_src, args.smoke)
+    payload = analyse(pairs, scored, role_src, args.smoke, train_pool_overlap())
     payload["eval"] = {"split": EVAL_SPLIT, "n_sample": n_sample, "n_dropped": n_dropped,
                        "data_seed": DATA_SEED, "max_length": MAX_LENGTH}
     payload.update(data_stats())
