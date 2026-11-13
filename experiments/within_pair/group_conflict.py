@@ -79,7 +79,7 @@ the seed-dependence block cycle through the three untrained models). It writes
 to a temporary directory and prints only row counts and output keys.
 
 Run from the repo root:
-    python -m experiments.within_pair.group_conflict [--dry-run] [--tables-md PATH]
+    python -m experiments.within_pair.group_conflict [--dry-run] [--skip-refusal] [--tables-md PATH]
 """
 import argparse
 import csv
@@ -281,8 +281,8 @@ def pool_harmless_shares(merged_labels, write_dir):
 
 
 def load_refusal(path, row_idx):
-    """drefuse per used pair, or None when the label file does not exist."""
-    if not os.path.isfile(path):
+    """drefuse per used pair, or None when the label file is skipped or does not exist."""
+    if path is None or not os.path.isfile(path):
         return None
     by_row = {}
     with open(path, newline="") as f:
@@ -747,7 +747,8 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
         "c3": {
             "terms": TERMS + (REFUSAL_TERMS if drefuse is not None else []),
             "standardisation": "x / sd(x) over the used pairs, ddof 0, no centring",
-            "refusal_terms": {"available": drefuse is not None, "path": refusal_path},
+            "refusal_terms": {"available": drefuse is not None, "path": refusal_path or IN_REFUSAL,
+                              "skipped": refusal_path is None},
             "models": c3_models,
             "ranges": c3_ranges,
             "persists": c3_persists,
@@ -898,8 +899,11 @@ def render_tables(p):
             add(f"| {arm} | {pc('len_help')} | {pc('len_harm')} |")
         add("")
     rt = p["c3"]["refusal_terms"]
-    add(f"Refusal terms: {'included as a second fit' if rt['available'] else 'not run'} "
-        f"(`{rt['path']}` {'found' if rt['available'] else 'does not exist'}).")
+    if rt.get("skipped"):
+        add("Refusal terms: not run (skipped with --skip-refusal).")
+    else:
+        add(f"Refusal terms: {'included as a second fit' if rt['available'] else 'not run'} "
+            f"(`{rt['path']}` {'found' if rt['available'] else 'does not exist'}).")
     add("")
 
     add("## C4. longer_wins_rate by subset and arm")
@@ -1153,6 +1157,8 @@ def main():
                          "prints row counts and output keys only")
     ap.add_argument("--tables-md", default=None, metavar="PATH",
                     help="also write markdown tables rendered from the results JSON")
+    ap.add_argument("--skip-refusal", action="store_true",
+                    help="leave the refusal terms out even if the label file exists")
     args = ap.parse_args()
 
     for path in (IN_SCORES, IN_TAGS, IN_METRICS):
@@ -1175,7 +1181,8 @@ def main():
         tables_md = args.tables_md
         write_dir = "results"
 
-    payload, pairs = analyse(scores, tags, metrics, args.dry_run, write_dir, IN_REFUSAL)
+    payload, pairs = analyse(scores, tags, metrics, args.dry_run, write_dir,
+                             None if args.skip_refusal else IN_REFUSAL)
 
     with open(out_pairs, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -1202,7 +1209,9 @@ def main():
     print(f"pairs scored: {pr['n_scored']}; identical-text rows dropped: {pr['identical_text_rows_dropped']}; "
           f"pairs used: {pr['n_used']} (h = 1: {pr['n_h1']}, h = 0: {pr['n_h0']})")
     print(f"pair rows written: {len(pairs)}; columns: {PAIR_COLUMNS}")
-    print(f"refusal labels: {'found' if on_disk['c3']['refusal_terms']['available'] else 'not found, step skipped'}")
+    rt = on_disk["c3"]["refusal_terms"]
+    print("refusal labels: " + ("skipped on request" if rt["skipped"]
+                                else "found" if rt["available"] else "not found, step skipped"))
     for path in written:
         print(f"Wrote {path}")
     if args.dry_run:
