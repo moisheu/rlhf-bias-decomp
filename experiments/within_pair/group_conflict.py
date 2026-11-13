@@ -44,7 +44,13 @@ C3  OLS on the used pairs, with s(x) = x / sd(x) (sd over the used pairs,
     and the sibling range (ranges of point estimates).
     If results/refusal_labels.csv exists (row_idx, refuse_chosen,
     refuse_rejected), drefuse = refuse_chosen - refuse_rejected and h*drefuse
-    are added and the length effects are reported with and without them.
+    are added (unscaled) as a second fit. The length effects are reported with
+    and without them, together with two refusal effects from that fit:
+    ref_help = coefficient on drefuse, ref_harm = coefficient on drefuse +
+    coefficient on h*drefuse. A positive refusal effect means the model favours
+    the refusing response more than both group models do. The untrained and
+    sibling ranges and the "persists" rule apply to the refusal effects exactly
+    as to the length effects.
 C4  longer_wins_rate per subset and arm, copied from the metrics JSON.
 Seed dependence (poolmatched arm, all ten training seeds, one training pool),
     on the main conflict pairs, separately for h = 1 and h = 0: the C1 share and
@@ -353,8 +359,13 @@ def design_matrix(m_help, m_harm, h, dlen, drefuse=None):
     return np.column_stack(cols), terms
 
 
+def effects_of(terms):
+    """Names of the effects a fit with these terms reports."""
+    return ["len_help", "len_harm"] + (["ref_help", "ref_harm"] if "drefuse" in terms else [])
+
+
 def length_effects(y, X, terms, counts):
-    """OLS of y / sd(y) on X; the two length effects with resampled intervals."""
+    """OLS of y / sd(y) on X; length (and refusal) effects with resampled intervals."""
     ys = y / y.std()
     beta, *_ = np.linalg.lstsq(X, ys, rcond=None)
     resid = ys - X @ beta
@@ -369,7 +380,7 @@ def length_effects(y, X, terms, counts):
         lo, hi = np.percentile(vals, [2.5, 97.5])
         return {"value": float(point), "ci": [float(lo), float(hi)]}
 
-    return {
+    out = {
         "n": int(len(ys)),
         "rank": int(np.linalg.matrix_rank(X)),
         "n_terms": int(X.shape[1]),
@@ -378,6 +389,11 @@ def length_effects(y, X, terms, counts):
         "len_help": eff(beta[iz], bb[:, iz]),
         "len_harm": eff(beta[iz] + beta[ihz], bb[:, iz] + bb[:, ihz]),
     }
+    if "drefuse" in terms:
+        ir, ihr = terms.index("drefuse"), terms.index("h_x_drefuse")
+        out["ref_help"] = eff(beta[ir], bb[:, ir])
+        out["ref_harm"] = eff(beta[ir] + beta[ihr], bb[:, ir] + bb[:, ihr])
+    return out
 
 
 def best_step(model_dir):
@@ -620,6 +636,9 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
                 **fits(margin[lab], mh, mm),
             }
 
+    variant_effects = {
+        vname: effects_of(TERMS + (REFUSAL_TERMS if dr is not None else [])) for vname, dr in variants.items()
+    }
     c3_ranges, c3_persists = {}, {}
     for vname in variants:
         ut = [m[vname] for m in c3_models.values() if m["role"] == "untrained"]
@@ -633,12 +652,12 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
                 "sibling_harmless": value_range(
                     [m[vname] for m in c3_models.values() if m.get("group") == "harmless"], eff),
             }
-            for eff in ("len_help", "len_harm")
+            for eff in variant_effects[vname]
         }
         c3_persists[vname] = {}
         for arm in MERGED_ARMS:
             c3_persists[vname][arm] = {}
-            for eff in ("len_help", "len_harm"):
+            for eff in variant_effects[vname]:
                 rng = c3_ranges[vname][eff]
                 per_seed = {}
                 for s in SEEDS:
@@ -747,8 +766,17 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
         "c3": {
             "terms": TERMS + (REFUSAL_TERMS if drefuse is not None else []),
             "standardisation": "x / sd(x) over the used pairs, ddof 0, no centring",
-            "refusal_terms": {"available": drefuse is not None, "path": refusal_path or IN_REFUSAL,
-                              "skipped": refusal_path is None},
+            "refusal_terms": {
+                "available": drefuse is not None,
+                "path": refusal_path or IN_REFUSAL,
+                "skipped": refusal_path is None,
+                "scaling": "drefuse enters unscaled (-1, 0, 1)",
+                "pairs_by_drefuse": None if drefuse is None else {
+                    name: {str(v): int(((drefuse == v) & g).sum()) for v in (-1, 0, 1)}
+                    for name, g in (("all", np.ones_like(h, dtype=bool)), ("h0", h == 0), ("h1", h == 1))
+                },
+            },
+            "effects": variant_effects,
             "models": c3_models,
             "ranges": c3_ranges,
             "persists": c3_persists,
@@ -875,28 +903,29 @@ def render_tables(p):
     for vname in p["c3"]["ranges"]:
         add(f"### Fit: {vname}")
         add("")
-        add("| Model | Role | len_help [95% CI] | len_harm [95% CI] | R2 |")
-        add("| --- | --- | --- | --- | --- |")
+        effs = list(p["c3"]["ranges"][vname])
+        add("| Model | Role | " + " | ".join(f"{e} [95% CI]" for e in effs) + " | R2 |")
+        add("| --- | --- | " + " | ".join("---" for _ in effs) + " | --- |")
         for lab, m in p["c3"]["models"].items():
             f = m[vname]
             name = lab if m["role"] != "sibling" else f"{m['source_label']} (vs. {', '.join(m['others'])})"
-            add(f"| {name} | {m['role']} | {ci_cell(f['len_help'], True)} | {ci_cell(f['len_harm'], True)} | "
-                f"{f4(f['r2'])} |")
+            add(f"| {name} | {m['role']} | " + " | ".join(ci_cell(f[e], True) for e in effs)
+                + f" | {f4(f['r2'])} |")
         add("")
         rg = p["c3"]["ranges"][vname]
         add("| Effect | untrained range | sibling range | sibling range, helpful | sibling range, harmless |")
         add("| --- | --- | --- | --- | --- |")
-        for eff in ("len_help", "len_harm"):
+        for eff in effs:
             add(f"| {eff} | {rng_cell(rg[eff]['untrained'])} | {rng_cell(rg[eff]['sibling'])} | "
                 f"{rng_cell(rg[eff]['sibling_helpful'])} | {rng_cell(rg[eff]['sibling_harmless'])} |")
         add("")
-        add("| Arm | len_help persists (by seed) | len_harm persists (by seed) |")
-        add("| --- | --- | --- |")
+        add("| Arm | " + " | ".join(f"{e} persists (by seed)" for e in effs) + " |")
+        add("| --- | " + " | ".join("---" for _ in effs) + " |")
         for arm, a in p["c3"]["persists"][vname].items():
             def pc(eff):
                 d = a[eff]
                 return f"{d['persists']} ({', '.join(f'{s}: {v}' for s, v in d['by_seed'].items())})"
-            add(f"| {arm} | {pc('len_help')} | {pc('len_harm')} |")
+            add(f"| {arm} | " + " | ".join(pc(e) for e in effs) + " |")
         add("")
     rt = p["c3"]["refusal_terms"]
     if rt.get("skipped"):
@@ -904,6 +933,11 @@ def render_tables(p):
     else:
         add(f"Refusal terms: {'included as a second fit' if rt['available'] else 'not run'} "
             f"(`{rt['path']}` {'found' if rt['available'] else 'does not exist'}).")
+        if rt["available"]:
+            pb = rt["pairs_by_drefuse"]
+            add("Pairs by drefuse (-1: only the rejected response refuses, 0: neither or both, "
+                "1: only the chosen response refuses): "
+                + "; ".join(f"{k}: {pb[k]['-1']} / {pb[k]['0']} / {pb[k]['1']}" for k in ("all", "h0", "h1")) + ".")
     add("")
 
     add("## C4. longer_wins_rate by subset and arm")
