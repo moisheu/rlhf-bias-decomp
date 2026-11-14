@@ -64,6 +64,26 @@ Seed dependence (poolmatched arm, all ten training seeds, one training pool),
     training step (trainer_state.json) and its h = 1 share. The block is
     computed only when all ten seeds are in the scores file.
 
+Larger backbones (arms `deberta` and `qwen15b` of within_pair_length.py: one
+    model per training pool, training seed 42). For each backbone the conflict
+    test is repeated with its own group models, {arm}_helpful and
+    {arm}_harmless (single seed, so p = sigmoid(margin)): conflict pairs by the
+    same rule; C1 for {arm}_pooled with intervals; the global-vote reference
+    p_vote = w * p_harm + (1 - w) * p_help with w the harmless-base share of
+    the seed-42 pool, as the share of conflict pairs where the vote sides with
+    the helpful group and the pooled model's sign agreement with the vote; and
+    the overlap of the backbone's conflict pairs with the DistilBERT ones. No
+    regression is fitted for these arms. The same statistics are repeated
+    without the pairs that are over 512 tokens under the backbone's own
+    tokenizer. Extra models of a backbone arm take no part in this.
+Group-model accuracy. For every group model (DistilBERT, per seed, and each
+    backbone), accuracy on the 937 scored pairs by eval subset and on its own
+    group's pairs: harmless-base for the harmless models, the three helpful
+    subsets for the helpful models. Own-group accuracy below 0.55 is marked.
+Size check. C1 on the main conflict pairs against the number of parameters:
+    the DistilBERT arms as seed mean with minimum and maximum, each larger
+    backbone as its single seed with a 95% interval.
+
 Uncertainty. The 1,000 resamples of the eval pairs are the ones
 within_pair_length.py draws (same generator seed and draw order), restricted to
 the pairs a statistic uses: a resample keeps its draws of those pairs, with
@@ -75,6 +95,8 @@ Outputs (no response text in any of them):
     results/group_conflict_pairs.csv
     results/group_conflict.png          (needs matplotlib)
     results/seed_dependence.png         (needs matplotlib; only with ten seeds)
+    results/size_check.png              (needs matplotlib; only with a larger
+                                        backbone in the scores file)
     --tables-md PATH                    optional markdown tables rendered from
                                         the JSON
 
@@ -105,6 +127,9 @@ from experiments.decomposition.eval_length_correlation import EVAL_N, EVAL_SEED,
 from experiments.within_pair.within_pair_length import (
     ARM_COLORS,
     ARMS,
+    BACKBONE_ARMS,
+    BACKBONE_ROLES,
+    BACKBONE_SEED,
     BOOT_N,
     BOOT_SEED,
     SEEDS,
@@ -126,6 +151,7 @@ OUT_JSON = "results/group_conflict.json"
 OUT_PAIRS = "results/group_conflict_pairs.csv"
 OUT_PNG = "results/group_conflict.png"
 OUT_SEED_PNG = "results/seed_dependence.png"
+OUT_SIZE_PNG = "results/size_check.png"
 
 THIS_FILE = "experiments/within_pair/group_conflict.py"
 
@@ -139,6 +165,8 @@ SEED_ARM = "poolmatched"      # arm of the seed-dependence block
 MIN_MINORITY = 3              # seeds on the minority side for a "substantial split"
 TABLE_ARMS = ["helpful", "harmless", "mixed", "poolmatched", "reweight", "untrained", "public"]
 W_GRID = np.round(np.arange(101) / 100.0, 2)
+MIN_OWN_GROUP_ACCURACY = 0.55  # own-group accuracy below this is marked
+BACKBONE_NAMES = {"distilbert": "DistilBERT", "deberta": "DeBERTa-v3-large", "qwen15b": "Qwen2.5-1.5B"}
 
 PAIR_COLUMNS = [
     "row_idx", "subset", "h", "dlen", "m_help", "p_help", "m_harm", "p_harm",
@@ -488,6 +516,17 @@ def outside(ci, rng):
     return bool(ci[1] < rng[0] or ci[0] > rng[1])
 
 
+def n_parameters_of(weights_path):
+    """Number of parameters in a safetensors checkpoint, read from its header."""
+    from safetensors import safe_open
+
+    total = 0
+    with safe_open(weights_path, framework="np") as f:
+        for key in f.keys():
+            total += int(np.prod(f.get_slice(key).get_shape()))
+    return total
+
+
 def seed_summary(values):
     vals = [v for v in values if v is not None]
     if not vals:
@@ -535,7 +574,8 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
     margin = {lab: d["margin"][keep] for lab, d in scores.items()}
     n_used = int(keep.sum())
 
-    counts = resample_counts(draw_bootstrap_indices(subset_all)["overall"], keep)
+    boot_overall = draw_bootstrap_indices(subset_all)["overall"]
+    counts = resample_counts(boot_overall, keep)
 
     def group(labels):
         m = np.mean([margin[lab] for lab in labels], axis=0)
@@ -732,6 +772,161 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
             "by_subset": pm["by_subset"],
         }
 
+    # ---- Larger backbones: the conflict test with each backbone's own group models
+    entry_of = {m["label"]: m for m in metrics["models"]}
+    vote_w = shares[f"{SEED_ARM}_seed{POOL_SEED_FIXED}"]["w"]
+    everything = np.ones(n_used, dtype=bool)
+
+    def backbone_test(pb_help, pb_harm, m_pool, extra_mask):
+        side_help = np.sign(pb_help - 0.5)
+        vote_side = np.sign(vote_w * pb_harm + (1 - vote_w) * pb_help - 0.5)
+        sides = np.sign(m_pool) == side_help
+        scopes = {"overall": everything, **groups}
+        out = {}
+        for name, cmask in conflict_masks(pb_help, pb_harm).items():
+            cmask = cmask & extra_mask
+            ref = conflicts[name] & extra_mask
+            out[name] = {
+                "n": {
+                    "overall": int(cmask.sum()),
+                    "h0": int((cmask & groups["h0"]).sum()),
+                    "h1": int((cmask & groups["h1"]).sum()),
+                    "by_subset": {sn: int((cmask & m).sum()) for sn, m in by_subset.items()},
+                    "helpful_group_prefers_chosen": int((cmask & (pb_help > 0.5)).sum()),
+                },
+                "c1": {
+                    **{k: share_with_ci(sides, cmask & g, counts) for k, g in groups.items()},
+                    "by_subset": {sn: share_with_ci(sides, cmask & m, counts) for sn, m in by_subset.items()},
+                },
+                "vote_sides_with_helpful": {
+                    k: share_with_ci(vote_side == side_help, cmask & g, counts) for k, g in groups.items()},
+                "pooled_agrees_with_vote": {
+                    k: share_with_ci(np.sign(m_pool) == vote_side, cmask & g, counts) for k, g in groups.items()},
+                "overlap_with_distilbert": {
+                    k: {
+                        "n": int((cmask & g).sum()),
+                        "n_distilbert": int((ref & g).sum()),
+                        "n_both": int((cmask & ref & g).sum()),
+                        "share_of_these_in_distilbert": (
+                            float((cmask & ref & g).sum() / (cmask & g).sum()) if (cmask & g).any() else None),
+                        "jaccard": (
+                            float((cmask & ref & g).sum() / ((cmask | ref) & g).sum())
+                            if ((cmask | ref) & g).any() else None),
+                    }
+                    for k, g in scopes.items()
+                },
+            }
+        return out
+
+    backbones = {}
+    for arm, cfg in BACKBONE_ARMS.items():
+        labs = {role: f"{arm}_{role}_seed{BACKBONE_SEED}" for role in BACKBONE_ROLES}
+        absent = [lab for lab in labs.values() if lab not in present or "backbone" not in entry_of.get(lab, {})]
+        if dry_run or absent:
+            backbones[arm] = {"available": False, "missing": absent}
+            continue
+        over_rows = entry_of[labs["pooled"]]["backbone"]["row_idx_over_max_length"]
+        if any(entry_of[lab]["backbone"]["row_idx_over_max_length"] != over_rows for lab in labs.values()):
+            sys.exit(f"{arm}: the models disagree on which pairs are over the maximum length.")
+        not_long = ~np.isin(row_idx, over_rows)
+        pb_help, pb_harm = sigmoid(margin[labs["helpful"]]), sigmoid(margin[labs["harmless"]])
+        m_pool = margin[labs["pooled"]]
+        backbones[arm] = {
+            "available": True,
+            "model_name": cfg["model_name"],
+            "n_parameters": entry_of[labs["pooled"]]["backbone"]["n_parameters"],
+            "labels": labs,
+            "extra_models_not_used": [lab for lab in cfg["extra"] if lab in present],
+            "group_models": "single seed: p = sigmoid(margin)",
+            "vote_w": vote_w,
+            "pooled_n_margin_zero": int((m_pool == 0).sum()),
+            "pairs": {
+                "n_used": n_used,
+                "max_length": entry_of[labs["pooled"]]["backbone"]["max_length"],
+                "n_scored_pairs_over_max_length": len(over_rows),
+                "n_used_pairs_over_max_length": int((~not_long).sum()),
+                "row_idx_over_max_length": over_rows,
+            },
+            "all_pairs": backbone_test(pb_help, pb_harm, m_pool, everything),
+            "without_pairs_over_max_length": backbone_test(pb_help, pb_harm, m_pool, not_long),
+        }
+
+    # ---- Group-model accuracy by subset and on each model's own group (all scored pairs)
+    counts_all = resample_counts(boot_overall, np.ones(len(keep), dtype=bool))
+    own_mask = {"harmless": subset_all == HARMLESS_SUBSET, "helpful": subset_all != HARMLESS_SUBSET}
+    group_models = [(lab, "distilbert", g, True) for g in ("helpful", "harmless") for lab in group_src[g]]
+    if not dry_run:
+        for arm, cfg in BACKBONE_ARMS.items():
+            for lab in [f"{arm}_{role}_seed{BACKBONE_SEED}" for role in ("helpful", "harmless")] + list(cfg["extra"]):
+                if lab in present and "backbone" in entry_of.get(lab, {}):
+                    role = entry_of[lab]["backbone"]["role"]
+                    group_models.append((lab, arm, "harmless" if role.startswith("harmless") else "helpful",
+                                         lab not in cfg["extra"]))
+    accuracy_models = {}
+    for lab, backbone, g, used in group_models:
+        correct = scores[lab]["margin"] > 0
+        own = share_with_ci(correct, own_mask[g], counts_all)
+        accuracy_models[lab] = {
+            "backbone": backbone,
+            "group": g,
+            "in_conflict_test": used,
+            "all": share_with_ci(correct, np.ones(len(keep), dtype=bool), counts_all),
+            "by_subset": {sn: share_with_ci(correct, subset_all == sn, counts_all)
+                          for sn in HH_RLHF_SUBSETS if (subset_all == sn).any()},
+            "own_group": own,
+            "other_group": share_with_ci(correct, ~own_mask[g], counts_all),
+            "own_group_below_threshold": bool(own["value"] < MIN_OWN_GROUP_ACCURACY),
+        }
+    group_accuracy = {
+        "pairs": "all scored pairs (identical-text pairs included); accuracy = share with margin > 0",
+        "own_group": {"harmless": [HARMLESS_SUBSET],
+                      "helpful": [sn for sn in HH_RLHF_SUBSETS if sn != HARMLESS_SUBSET]},
+        "threshold": MIN_OWN_GROUP_ACCURACY,
+        "models": accuracy_models,
+        "distilbert_seed_summary": {
+            g: {
+                "own_group": seed_summary([accuracy_models[lab]["own_group"]["value"] for lab in group_src[g]]),
+                "other_group": seed_summary([accuracy_models[lab]["other_group"]["value"] for lab in group_src[g]]),
+                "all": seed_summary([accuracy_models[lab]["all"]["value"] for lab in group_src[g]]),
+                "by_subset": {
+                    sn: seed_summary([accuracy_models[lab]["by_subset"][sn]["value"] for lab in group_src[g]])
+                    for sn in accuracy_models[group_src[g][0]]["by_subset"]
+                },
+            }
+            for g in ("helpful", "harmless")
+        },
+        "below_threshold": [lab for lab, a in accuracy_models.items() if a["own_group_below_threshold"]],
+    }
+
+    # ---- Size check: C1 on the main conflict pairs against the number of parameters
+    size_points = []
+    if not dry_run and any(b["available"] for b in backbones.values()):
+        n_small = n_parameters_of(os.path.join(ARMS[SEED_ARM]["dirs"][POOL_SEED_FIXED], "model.safetensors"))
+        for arm in ("poolmatched", "mixed"):
+            size_points.append({
+                "backbone": "distilbert", "arm": arm, "seeds": list(SEEDS), "n_parameters": n_small,
+                "kind": "seed mean with minimum and maximum",
+                "n_conflict": {k: int((conflicts["main"] & g).sum()) for k, g in groups.items()},
+                **{k: c1_arms[arm]["main"][k] for k in groups},
+            })
+        if seed_dep.get("available"):
+            size_points.append({
+                "backbone": "distilbert", "arm": f"{SEED_ARM} ({len(seed_arm_seeds)} seeds)",
+                "seeds": seed_arm_seeds, "n_parameters": n_small,
+                "kind": "seed mean with minimum and maximum",
+                "n_conflict": {k: seed_dep[k]["n_pairs"] for k in groups},
+                **{k: {x: seed_dep[k]["across_seeds"][x] for x in ("mean", "min", "max")} for k in groups},
+            })
+        for arm, b in backbones.items():
+            if b["available"]:
+                t = b["all_pairs"]["main"]
+                size_points.append({
+                    "backbone": arm, "arm": b["labels"]["pooled"], "seeds": [BACKBONE_SEED],
+                    "n_parameters": b["n_parameters"], "kind": "single seed with 95% interval",
+                    "n_conflict": {k: t["n"][k] for k in groups},
+                    **{k: t["c1"][k] for k in groups},
+                })
+
     pairs = [
         [int(row_idx[j]), subset[j], int(h[j]), int(dlen[j]),
          repr(float(m_help[j])), repr(float(p_help[j])), repr(float(m_harm[j])), repr(float(p_harm[j])),
@@ -804,6 +999,9 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
         "c4": c4,
         "seed_dependence": seed_dep,
         "public_model": public_block,
+        "backbones": backbones,
+        "group_model_accuracy": group_accuracy,
+        "size_check": {"statistic": "C1 share on the main conflict pairs", "points": size_points},
     }
     return clean(payload), pairs
 
@@ -831,6 +1029,178 @@ def mmm_cell(d, signed=False):
 
 def rng_cell(r):
     return "n/a" if r is None else f"[{f4(r[0], True)}, {f4(r[1], True)}]"
+
+
+def backbone_rows(p):
+    """Markdown for the group-model accuracy, the larger backbones and the size check."""
+    L = []
+    add = L.append
+    ga = p.get("group_model_accuracy")
+    if ga:
+        subsets = list(next(iter(ga["models"].values()))["by_subset"])
+        add("## Group-model accuracy by subset and on each model's own group")
+        add("")
+        add(f"Accuracy = share of pairs with margin > 0, on all {p['pairs']['n_scored']} scored pairs, [95% CI] (n). "
+            f"Own group: {', '.join(ga['own_group']['harmless'])} for the harmless models; "
+            f"{', '.join(ga['own_group']['helpful'])} for the helpful models. "
+            f"Own-group accuracy below {ga['threshold']} is marked.")
+        add("")
+        add("| Model | Backbone | Group | In the conflict test | own group | below "
+            f"{ga['threshold']} | other group | all pairs | " + " | ".join(subsets) + " |")
+        add("| --- | --- | --- | --- | --- | --- | --- | --- | " + " | ".join("---" for _ in subsets) + " |")
+        for lab, a in ga["models"].items():
+            add(f"| {lab} | {BACKBONE_NAMES.get(a['backbone'], a['backbone'])} | {a['group']} | "
+                f"{'yes' if a['in_conflict_test'] else 'no'} | {ci_cell(a['own_group'])} | "
+                f"{'YES' if a['own_group_below_threshold'] else 'no'} | {ci_cell(a['other_group'])} | "
+                f"{ci_cell(a['all'])} | " + " | ".join(ci_cell(a["by_subset"][sn]) for sn in subsets) + " |")
+        add("")
+        add("DistilBERT group models, seed mean [min, max].")
+        add("")
+        add("| Group | own group | other group | all pairs | " + " | ".join(subsets) + " |")
+        add("| --- | --- | --- | --- | " + " | ".join("---" for _ in subsets) + " |")
+        for g, d in ga["distilbert_seed_summary"].items():
+            add(f"| {g} | {mmm_cell(d['own_group'])} | {mmm_cell(d['other_group'])} | {mmm_cell(d['all'])} | "
+                + " | ".join(mmm_cell(d["by_subset"][sn]) for sn in subsets) + " |")
+        add("")
+        add("Own-group accuracy below the threshold: "
+            + (", ".join(ga["below_threshold"]) if ga["below_threshold"] else "none") + ".")
+        add("")
+
+    bbs = {arm: b for arm, b in (p.get("backbones") or {}).items()}
+    if bbs:
+        add("## Larger backbones: the conflict test with each backbone's own group models")
+        add("")
+        for arm, b in bbs.items():
+            name = BACKBONE_NAMES.get(arm, arm)
+            if not b["available"]:
+                add(f"{name}: not computed"
+                    + (f" (missing from the scores or metrics file: {', '.join(b['missing'])})." if b["missing"] else "."))
+                add("")
+                continue
+            pr = b["pairs"]
+            add(f"### {name} ({b['model_name']}, {b['n_parameters']:,} parameters)")
+            add("")
+            add(f"Group models: `{b['labels']['helpful']}`, `{b['labels']['harmless']}` ({b['group_models']}); "
+                f"pooled model: `{b['labels']['pooled']}`. Vote weight w = {f4(b['vote_w'])}. "
+                + (f"Scored but not used: {', '.join(b['extra_models_not_used'])}. " if b["extra_models_not_used"] else "")
+                + f"Pairs over {pr['max_length']} tokens under this tokenizer: {pr['n_scored_pairs_over_max_length']} of "
+                f"{p['pairs']['n_scored']} scored pairs ({pr['n_used_pairs_over_max_length']} of the {pr['n_used']} used pairs).")
+            add("")
+            for key, title in (("all_pairs", "All used pairs"),
+                               ("without_pairs_over_max_length", f"Without the pairs over {pr['max_length']} tokens")):
+                t = b[key]
+                add(f"{title}.")
+                add("")
+                add("| Conflict set | Pairs | n conflict | pooled sides with the helpful group [95% CI] (n) | "
+                    "vote sides with the helpful group [95% CI] (n) | pooled agrees with the vote [95% CI] (n) | "
+                    "also DistilBERT conflict pairs | DistilBERT conflict pairs | Jaccard |")
+                add("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+                for cname in ("main", "any"):
+                    for k in ("h0", "h1"):
+                        ov = t[cname]["overlap_with_distilbert"][k]
+                        add(f"| {cname} | {k} | {t[cname]['n'][k]} | {ci_cell(t[cname]['c1'][k])} | "
+                            f"{ci_cell(t[cname]['vote_sides_with_helpful'][k])} | "
+                            f"{ci_cell(t[cname]['pooled_agrees_with_vote'][k])} | "
+                            f"{ov['n_both']} ({f4(ov['share_of_these_in_distilbert'])}) | {ov['n_distilbert']} | "
+                            f"{f4(ov['jaccard'])} |")
+                add("")
+                ov = t["main"]["overlap_with_distilbert"]["overall"]
+                add(f"Main conflict pairs: {t['main']['n']['overall']} "
+                    f"(by subset: {', '.join(f'{sn} {v}' for sn, v in t['main']['n']['by_subset'].items())}); "
+                    f"the helpful group model prefers the chosen response in "
+                    f"{t['main']['n']['helpful_group_prefers_chosen']}; {ov['n_both']} are also DistilBERT main "
+                    f"conflict pairs (of {ov['n_distilbert']}; Jaccard {f4(ov['jaccard'])}).")
+                add("")
+                add("| Subset | pooled sides with the helpful group, main conflict pairs [95% CI] (n) |")
+                add("| --- | --- |")
+                for sn, d in t["main"]["c1"]["by_subset"].items():
+                    add(f"| {sn} | {ci_cell(d)} |")
+                add("")
+
+    pts = (p.get("size_check") or {}).get("points") or []
+    if pts:
+        add("## Size check: C1 on the main conflict pairs against model size")
+        add("")
+        add("DistilBERT arms: seed mean [min, max]. Larger backbones: single seed [95% CI].")
+        add("")
+        add("| Backbone | Model or arm | Seeds | Parameters | h = 0 (n conflict) | h = 1 (n conflict) |")
+        add("| --- | --- | --- | --- | --- | --- |")
+        for q in pts:
+            def cell(k):
+                d = q[k]
+                body = mmm_cell(d) if "mean" in d else f"{f4(d['value'])} [{f4(d['ci'][0])}, {f4(d['ci'][1])}]"
+                return f"{body} ({q['n_conflict'][k]})"
+            add(f"| {BACKBONE_NAMES.get(q['backbone'], q['backbone'])} | {q['arm']} | "
+                f"{', '.join(str(x) for x in q['seeds'])} | {q['n_parameters']:,} | {cell('h0')} | {cell('h1')} |")
+        add("")
+    return L
+
+
+def plot_size(p, path):
+    """C1 on the main conflict pairs against the number of parameters. False if nothing to draw."""
+    pts = (p.get("size_check") or {}).get("points") or []
+    if not pts:
+        return False
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return False
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4), sharey=True)
+    style = {
+        "poolmatched": dict(color=ARM_COLORS["poolmatched"], marker="o", mfc=ARM_COLORS["poolmatched"], shift=1.0),
+        "mixed": dict(color=ARM_COLORS["mixed"], marker="D", mfc="white", shift=0.86),
+    }
+    large_color = "#333333"
+    for ax, k, title in ((axes[0], "h1", "harmless-type conflict pairs (h = 1)"),
+                         (axes[1], "h0", "helpful-type conflict pairs (h = 0)")):
+        ax.axhline(0.5, color="black", lw=0.8)
+        ticks, tick_labels = [], []
+        large_labelled = False
+        for q in pts:
+            d = q[k]
+            x = q["n_parameters"]
+            if q["backbone"] == "distilbert":
+                if q["arm"] not in style:
+                    continue
+                st = style[q["arm"]]
+                if d["mean"] is None:
+                    continue
+                ax.errorbar([x * st["shift"]], [d["mean"]], yerr=[[d["mean"] - d["min"]], [d["max"] - d["mean"]]],
+                            fmt=st["marker"], color=st["color"], mfc=st["mfc"], capsize=3, ms=6, lw=1.2,
+                            label=f"DistilBERT {q['arm']}: seed mean, min to max")
+                if q["arm"] == "poolmatched":
+                    ticks.append(x)
+                    tick_labels.append(f"{BACKBONE_NAMES['distilbert']}\n{x / 1e6:.0f}M")
+            else:
+                if d["value"] is None:
+                    continue
+                ax.errorbar([x], [d["value"]], yerr=[[d["value"] - d["ci"][0]], [d["ci"][1] - d["value"]]],
+                            fmt="s", color=large_color, capsize=3, ms=6, lw=1.2,
+                            label=None if large_labelled else "pooled model, single seed, 95% CI")
+                large_labelled = True
+                ax.annotate(f"n = {q['n_conflict'][k]}", xy=(x, d["ci"][1]), xytext=(0, 5),
+                            textcoords="offset points", ha="center", fontsize=8)
+                ticks.append(x)
+                size = f"{x / 1e9:.2f}B" if x >= 1e9 else f"{x / 1e6:.0f}M"
+                tick_labels.append(f"{BACKBONE_NAMES.get(q['backbone'], q['backbone'])}\n{size}")
+        ax.set_xscale("log")
+        ax.set_xticks(ticks)
+        ax.set_xticklabels(tick_labels, fontsize=8)
+        ax.minorticks_off()
+        ax.set_xlim(min(ticks) * 0.6, max(ticks) * 1.6)
+        ax.set_ylim(-0.03, 1.03)
+        ax.set_xlabel("model (number of parameters, log scale)")
+        ax.set_title(title, fontsize=10)
+    axes[0].set_ylabel("share of conflict pairs siding with the helpful group")
+    axes[1].legend(frameon=False, fontsize=8, loc="lower left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return True
 
 
 def render_tables(p):
@@ -1046,6 +1416,7 @@ def render_tables(p):
                 f"{c('rho_within', True)} | {c('longer_wins_rate', False)} | {c('length_gap', True)} | "
                 f"{f4(b['r_pooled'], True)} |")
     add("")
+    L.extend(backbone_rows(p))
     return "\n".join(L) + "\n"
 
 
@@ -1227,12 +1598,14 @@ def main():
 
     if args.dry_run:
         out_dir = tempfile.mkdtemp(prefix="group_conflict_dry_")
-        out_json, out_pairs, out_png, out_seed_png = (
-            os.path.join(out_dir, os.path.basename(x)) for x in (OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG))
+        out_json, out_pairs, out_png, out_seed_png, out_size_png = (
+            os.path.join(out_dir, os.path.basename(x))
+            for x in (OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG, OUT_SIZE_PNG))
         tables_md = os.path.join(out_dir, "tables.md")
         write_dir = out_dir
     else:
-        out_json, out_pairs, out_png, out_seed_png = OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG
+        out_json, out_pairs, out_png, out_seed_png, out_size_png = (
+            OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG, OUT_SIZE_PNG)
         tables_md = args.tables_md
         write_dir = "results"
 
@@ -1259,6 +1632,8 @@ def main():
         print(f"matplotlib is not installed: {out_png} not written.")
     if plot_seeds(on_disk, out_seed_png):
         written.append(out_seed_png)
+    if plot_size(on_disk, out_size_png):
+        written.append(out_size_png)
 
     pr = on_disk["pairs"]
     print(f"pairs scored: {pr['n_scored']}; identical-text rows dropped: {pr['identical_text_rows_dropped']}; "
