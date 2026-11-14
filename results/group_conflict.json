@@ -1,8 +1,8 @@
 {
   "analysis": "group conflicts between single-group and merged reward models",
   "dry_run": false,
-  "code_commit": "c1038a259f2a76d03b3cc0e423a5292ecaa87408",
-  "created": "2026-11-14T04:40:22+00:00",
+  "code_commit": "73ecc2c4826f0bfe3a7858821af9db76aae6799b",
+  "created": "2026-11-14T05:50:35+00:00",
   "inputs": {
     "scores_csv": "results/within_pair_scores.csv",
     "scores_sha256": "a6e0af72f96f1080f1576cec115d6b1d4fa1556b86330137dc7fe518cac1499d",
@@ -8365,56 +8365,6 @@
     "points": [
       {
         "backbone": "distilbert",
-        "arm": "poolmatched",
-        "seeds": [
-          42,
-          0,
-          1
-        ],
-        "n_parameters": 66954241,
-        "kind": "seed mean with minimum and maximum",
-        "n_conflict": {
-          "h0": 322,
-          "h1": 136
-        },
-        "h0": {
-          "mean": 0.8457556935817805,
-          "min": 0.8385093167701864,
-          "max": 0.8509316770186336
-        },
-        "h1": {
-          "mean": 0.45588235294117646,
-          "min": 0.2426470588235294,
-          "max": 0.6029411764705882
-        }
-      },
-      {
-        "backbone": "distilbert",
-        "arm": "mixed",
-        "seeds": [
-          42,
-          0,
-          1
-        ],
-        "n_parameters": 66954241,
-        "kind": "seed mean with minimum and maximum",
-        "n_conflict": {
-          "h0": 322,
-          "h1": 136
-        },
-        "h0": {
-          "mean": 0.8488612836438924,
-          "min": 0.8260869565217391,
-          "max": 0.8726708074534162
-        },
-        "h1": {
-          "mean": 0.3504901960784314,
-          "min": 0.2647058823529412,
-          "max": 0.45588235294117646
-        }
-      },
-      {
-        "backbone": "distilbert",
         "arm": "poolmatched (10 seeds)",
         "seeds": [
           42,
@@ -8429,7 +8379,8 @@
           8
         ],
         "n_parameters": 66954241,
-        "kind": "seed mean with minimum and maximum",
+        "kind": "one point per seed",
+        "marked_seed": 42,
         "n_conflict": {
           "h0": 322,
           "h1": 136
@@ -8437,12 +8388,36 @@
         "h0": {
           "mean": 0.8189440993788819,
           "min": 0.7391304347826086,
-          "max": 0.8509316770186336
+          "max": 0.8509316770186336,
+          "per_seed": {
+            "poolmatched_seed42": 0.8478260869565217,
+            "poolmatched_seed0": 0.8509316770186336,
+            "poolmatched_seed1": 0.8385093167701864,
+            "poolmatched_seed2": 0.8167701863354038,
+            "poolmatched_seed3": 0.7763975155279503,
+            "poolmatched_seed4": 0.8198757763975155,
+            "poolmatched_seed5": 0.8229813664596274,
+            "poolmatched_seed6": 0.7391304347826086,
+            "poolmatched_seed7": 0.84472049689441,
+            "poolmatched_seed8": 0.8322981366459627
+          }
         },
         "h1": {
           "mean": 0.34558823529411764,
           "min": 0.2426470588235294,
-          "max": 0.6029411764705882
+          "max": 0.6029411764705882,
+          "per_seed": {
+            "poolmatched_seed42": 0.5220588235294118,
+            "poolmatched_seed0": 0.6029411764705882,
+            "poolmatched_seed1": 0.2426470588235294,
+            "poolmatched_seed2": 0.25,
+            "poolmatched_seed3": 0.29411764705882354,
+            "poolmatched_seed4": 0.2867647058823529,
+            "poolmatched_seed5": 0.29411764705882354,
+            "poolmatched_seed6": 0.2647058823529412,
+            "poolmatched_seed7": 0.29411764705882354,
+            "poolmatched_seed8": 0.40441176470588236
+          }
         }
       },
       {
@@ -8502,6 +8477,170 @@
           ],
           "n": 156
         }
+      }
+    ]
+  },
+  "best_step_vs_share": {
+    "exploratory": true,
+    "statistic": "C1 share on the main h = 1 conflict pairs, against the step of the best checkpoint",
+    "conflict_pairs": "each backbone's own main conflict pairs (its own group models)",
+    "marked_seed": 42,
+    "points": [
+      {
+        "label": "poolmatched_seed42",
+        "backbone": "distilbert",
+        "seed": 42,
+        "best_step": 500,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.5220588235294118,
+        "ci": [
+          0.43505787690570297,
+          0.6049275321452741
+        ]
+      },
+      {
+        "label": "poolmatched_seed0",
+        "backbone": "distilbert",
+        "seed": 0,
+        "best_step": 750,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.6029411764705882,
+        "ci": [
+          0.5174706246134818,
+          0.6853189149560117
+        ]
+      },
+      {
+        "label": "poolmatched_seed1",
+        "backbone": "distilbert",
+        "seed": 1,
+        "best_step": 2500,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.2426470588235294,
+        "ci": [
+          0.17389592605272167,
+          0.31785473542298615
+        ]
+      },
+      {
+        "label": "poolmatched_seed2",
+        "backbone": "distilbert",
+        "seed": 2,
+        "best_step": 2250,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.25,
+        "ci": [
+          0.18177272727272728,
+          0.32433587433587435
+        ]
+      },
+      {
+        "label": "poolmatched_seed3",
+        "backbone": "distilbert",
+        "seed": 3,
+        "best_step": 3750,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.29411764705882354,
+        "ci": [
+          0.2191730826917308,
+          0.37404717447416114
+        ]
+      },
+      {
+        "label": "poolmatched_seed4",
+        "backbone": "distilbert",
+        "seed": 4,
+        "best_step": 2250,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.2867647058823529,
+        "ci": [
+          0.20665873015873015,
+          0.3656965174129353
+        ]
+      },
+      {
+        "label": "poolmatched_seed5",
+        "backbone": "distilbert",
+        "seed": 5,
+        "best_step": 1500,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.29411764705882354,
+        "ci": [
+          0.2165948275862069,
+          0.3767175974710221
+        ]
+      },
+      {
+        "label": "poolmatched_seed6",
+        "backbone": "distilbert",
+        "seed": 6,
+        "best_step": 1250,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.2647058823529412,
+        "ci": [
+          0.19144665320701973,
+          0.34075396825396825
+        ]
+      },
+      {
+        "label": "poolmatched_seed7",
+        "backbone": "distilbert",
+        "seed": 7,
+        "best_step": 3000,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.29411764705882354,
+        "ci": [
+          0.21999242424242424,
+          0.3769298245614035
+        ]
+      },
+      {
+        "label": "poolmatched_seed8",
+        "backbone": "distilbert",
+        "seed": 8,
+        "best_step": 1250,
+        "effective_batch_size": 16,
+        "n_conflict": 136,
+        "value": 0.40441176470588236,
+        "ci": [
+          0.3283425310422677,
+          0.4899726993516096
+        ]
+      },
+      {
+        "label": "deberta_pooled_seed42",
+        "backbone": "deberta",
+        "seed": 42,
+        "best_step": 2750,
+        "effective_batch_size": 16,
+        "n_conflict": 142,
+        "value": 0.16901408450704225,
+        "ci": [
+          0.10664900662251657,
+          0.2324064248504727
+        ]
+      },
+      {
+        "label": "qwen15b_pooled_seed42",
+        "backbone": "qwen15b",
+        "seed": 42,
+        "best_step": 1000,
+        "effective_batch_size": 16,
+        "n_conflict": 156,
+        "value": 0.532051282051282,
+        "ci": [
+          0.4521735668789809,
+          0.6143899782135076
+        ]
       }
     ]
   }
