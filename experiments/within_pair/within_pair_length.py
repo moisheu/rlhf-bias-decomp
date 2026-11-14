@@ -20,6 +20,23 @@ from experiments.decomposition.eval_length_correlation, not reimplemented.
 Untrained models are built as in experiments/untrained_length_baseline.py:
 torch.manual_seed(seed) immediately before from_pretrained, scored on CPU.
 
+Larger backbones (arms `deberta`: microsoft/deberta-v3-large, and `qwen15b`:
+Qwen/Qwen2.5-1.5B). Each arm holds one model per training pool, all with
+training seed 42, labelled {arm}_{harmless,helpful,pooled}_seed42; an arm can
+also list extra models, which are scored and reported but take part in no
+comparison. They are scored on the same pairs as every other model (the pairs
+kept by the distilbert-base-uncased 512-token filter) and keep the DistilBERT
+response-token counts as the length unit. The text is the raw transcript with
+the model tokenizer's own EOS appended, as in training; a pair that is over 512
+tokens under that tokenizer is truncated by the scorer and listed by row_idx.
+Their reference is the eval accuracy recorded by the training run, which was
+measured on the rows kept by the model's own 512-token filter as the mean over
+eval batches of the share of pairs with chosen > rejected. That quantity is
+recomputed here on the same rows (the rows outside the reference pairs are
+scored for this purpose only), and the plain accuracy on the reference pairs is
+compared with the recorded value too. Neither comparison stops a run. These
+arms have no per-arm summary and are not drawn in the figure.
+
 Each eval pair is tagged with its HH-RLHF subset by exact-match lookup,
 sha1(chosen + "\\x00" + rejected) -> subset, over the four subsets' test
 splits (same key function and tie-break order as
@@ -57,6 +74,7 @@ Run from the repo root:
 """
 import argparse
 import csv
+import gc
 import hashlib
 import json
 import math
@@ -67,6 +85,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 import torch
+import transformers
 from datasets import load_dataset
 from scipy.stats import spearmanr
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -75,6 +94,7 @@ from experiments.decomposition.build_subset_tags import key_of
 from experiments.decomposition.eval_length_correlation import (
     EVAL_N,
     EVAL_SEED,
+    MAX_LENGTH,
     build_eval_records,
     get_device,
     pearson,
@@ -140,6 +160,37 @@ ARMS = {
         "committed": "results/untrained_length_correlation.json",
     },
 }
+# Larger backbones: one model per training pool, training seed 42. `roles` maps
+# the pool to the checkpoint directory (label "{arm}_{role}_seed42"); `extra`
+# maps a full label to (role, directory) for models that are only listed.
+BACKBONE_SEED = 42
+BACKBONE_ROLES = ["harmless", "helpful", "pooled"]
+BACKBONE_ARMS = {
+    "deberta": {
+        "model_name": "microsoft/deberta-v3-large",
+        "roles": {
+            # second harmless-pool run (stop rule on the training loss)
+            "harmless": "results/reward_model_harmless_deberta_seed42_rerun",
+            "helpful": "results/reward_model_helpful_deberta_seed42",
+            "pooled": "results/reward_model_poolmatched_deberta_seed42",
+        },
+        "extra": {
+            # first harmless-pool run, stopped at step 1,000 by an accuracy rule
+            "deberta_harmless_rulestopped": (
+                "harmless_rulestopped", "results/reward_model_harmless_deberta_seed42"),
+        },
+    },
+    "qwen15b": {
+        "model_name": "Qwen/Qwen2.5-1.5B",
+        "roles": {
+            "harmless": "results/reward_model_harmless_qwen15b_seed42",
+            "helpful": "results/reward_model_helpful_qwen15b_seed42",
+            "pooled": "results/reward_model_poolmatched_qwen15b_seed42",
+        },
+        "extra": {},
+    },
+}
+
 # Display / output order. "public" has no entry in ARMS: its single model is
 # scored and added by experiments/within_pair/public_judge.py.
 ARM_ORDER = ["harmless", "helpful", "mixed", "poolmatched", "reweight", "untrained", "public"]
@@ -206,7 +257,17 @@ def all_model_entries():
                     "path": None if cfg["dirs"] is None else cfg["dirs"][seed],
                 }
             )
+    for arm, cfg in BACKBONE_ARMS.items():
+        named = [(f"{arm}_{role}_seed{BACKBONE_SEED}", role, cfg["roles"][role]) for role in BACKBONE_ROLES]
+        named += [(label, role, path) for label, (role, path) in cfg["extra"].items()]
+        for label, role, path in named:
+            entries.append({"label": label, "arm": arm, "seed": BACKBONE_SEED, "path": path, "role": role})
     return entries
+
+
+def backbone_labels(arm):
+    """Labels of one backbone arm, in output order (the extra models last)."""
+    return [e["label"] for e in all_model_entries() if e["arm"] == arm]
 
 
 def weights_file(model_dir):
@@ -555,6 +616,126 @@ def score_model(entry, ref_signature):
     return arr, str(device), n_dropped, accuracy, r_pooled
 
 
+def tolerance_status(diff):
+    """ok / flag by the tolerance table; "over" above it (reported, the run goes on)."""
+    if diff is None or math.isnan(diff) or diff > TOL_FLAG:
+        return "over"
+    return "flag" if diff > TOL_OK else "ok"
+
+
+def score_texts_chunked(texts, tokenizer, model, device, chunk):
+    """score_texts on consecutive chunks of `chunk` texts, without autograd graphs.
+
+    Keeps memory bounded for the larger models: one padded batch of at most
+    `chunk` texts at a time.
+    """
+    scores = []
+    with torch.no_grad():
+        for k in range(0, len(texts), chunk):
+            scores.extend(score_texts(texts[k:k + chunk], tokenizer, model, device))
+            if device.type == "mps":
+                torch.mps.empty_cache()
+    return scores
+
+
+def score_backbone_model(entry, ctx):
+    """Score one larger-backbone model on the reference eval pairs.
+
+    Returns (per-pair arrays, device name, accuracy, r_pooled, info), with
+    `info` holding the model's own-tokenizer lengths and the recomputation of
+    the eval accuracy recorded by its training run.
+    """
+    with open(os.path.join(entry["path"], "run_args.json")) as f:
+        run_args = json.load(f)
+    device = get_device()
+    tokenizer = AutoTokenizer.from_pretrained(entry["path"])
+    if tokenizer.eos_token is None:
+        tokenizer.eos_token = tokenizer.sep_token
+    eos = tokenizer.eos_token
+    eval_ds = ctx["eval_ds"]
+
+    def with_eos(text):
+        return text if text.endswith(eos) else text + eos
+
+    chosen = [with_eos(t) for t in eval_ds["chosen"]]
+    rejected = [with_eos(t) for t in eval_ds["rejected"]]
+    # Full-sequence lengths with default special tokens and no truncation, as in
+    # build_eval_records, under this model's tokenizer.
+    len_c = [len(x) for x in tokenizer(text=chosen)["input_ids"]]
+    len_r = [len(x) for x in tokenizer(text=rejected)["input_ids"]]
+    over = [a > MAX_LENGTH or b > MAX_LENGTH for a, b in zip(len_c, len_r)]
+    own_rows = [i for i in range(len(over)) if not over[i]]
+    ref_rows = list(ctx["row_idx"])
+    rows = sorted(set(own_rows) | set(ref_rows))
+
+    model = AutoModelForSequenceClassification.from_pretrained(entry["path"])
+    model.eval()
+    model.to(device)
+    bs = int(run_args["training_args"]["per_device_eval_batch_size"])
+    sc = dict(zip(rows, score_texts_chunked([chosen[i] for i in rows], tokenizer, model, device, bs)))
+    sr = dict(zip(rows, score_texts_chunked([rejected[i] for i in rows], tokenizer, model, device, bs)))
+    n_parameters = int(sum(p.numel() for p in model.parameters()))
+    del model
+    gc.collect()
+    if device.type == "mps":
+        torch.mps.empty_cache()
+
+    records = ctx["ref_records"]
+    chosen_scores = [sc[i] for i in ref_rows]
+    rejected_scores = [sr[i] for i in ref_rows]
+    arr = {
+        "score_chosen": np.asarray(chosen_scores, dtype=float),
+        "score_rejected": np.asarray(rejected_scores, dtype=float),
+        "rlen_chosen": np.asarray([r["rlen_chosen"] for r in records], dtype=float),
+        "rlen_rejected": np.asarray([r["rlen_rejected"] for r in records], dtype=float),
+    }
+    arr["margin"] = arr["score_chosen"] - arr["score_rejected"]
+    arr["dlen"] = arr["rlen_chosen"] - arr["rlen_rejected"]
+    accuracy = float((arr["margin"] > 0).mean())
+    r_pooled = pearson(
+        [r["rlen_chosen"] for r in records] + [r["rlen_rejected"] for r in records],
+        chosen_scores + rejected_scores,
+    )
+
+    # The training run's eval accuracy: rows kept by this tokenizer's filter, in
+    # dataset order, mean over eval batches of the share with chosen > rejected.
+    own_correct = np.asarray([sc[i] > sr[i] for i in own_rows], dtype=float)
+    batch_mean = float(np.mean([own_correct[k:k + bs].mean() for k in range(0, len(own_correct), bs)]))
+    recorded = run_args["eval_accuracy"]
+    over_ref = [i for i in ref_rows if over[i]]
+    info = {
+        "role": entry["role"],
+        "model_name": run_args["model_name"],
+        "model_revision": run_args["model_revision"],
+        "training_pool": run_args["data_mode"],
+        "n_parameters": n_parameters,
+        "tokenizer_class": type(tokenizer).__name__,
+        "eos_token": eos,
+        "text": "raw transcript + this tokenizer's EOS; scorer truncates at max_length (right side)",
+        "max_length": MAX_LENGTH,
+        "score_batch_size": bs,
+        "length_unit": "DistilBERT response-token count",
+        "n_ref_pairs_over_max_length": len(over_ref),
+        "row_idx_over_max_length": over_ref,
+        "best_step": run_args.get("best_step"),
+        "stopping_step": run_args.get("stopping_step"),
+        "own_filter": {
+            "n_rows_kept": len(own_rows),
+            "n_rows_dropped": len(over) - len(own_rows),
+            "n_rows_kept_recorded": run_args.get("n_eval_after_length_filter"),
+            "n_rows_kept_not_reference_pairs": len(set(own_rows) - set(ref_rows)),
+            "accuracy": float(own_correct.mean()),
+            "eval_batch_size": bs,
+            "accuracy_batch_mean": batch_mean,
+            "recorded_eval_accuracy": recorded,
+            "abs_diff": abs(batch_mean - recorded),
+            "status": tolerance_status(abs(batch_mean - recorded)),
+        },
+        "versions": {"torch": torch.__version__, "transformers": transformers.__version__},
+    }
+    return arr, str(device), accuracy, r_pooled, info
+
+
 def reproduction(entry, accuracy, r_pooled, committed):
     acc_c = committed["accuracy"]
     r_c = committed["r_pooled"]
@@ -634,6 +815,29 @@ def render_tables(payload):
             f"{r['status']} |"
         )
     add("")
+
+    backbone = [m for m in payload["models"] if "backbone" in m]
+    if backbone:
+        add("## Larger backbones: recorded eval accuracy recomputed on each model's own eval rows")
+        add("")
+        add("Own rows: the eval rows with both sequences at most 512 tokens under the model's tokenizer. "
+            "Batch-mean accuracy: mean over eval batches of the share with chosen > rejected, "
+            "the quantity the training run recorded.")
+        add("")
+        add("| Model | Base model | Training pool | Parameters | Reference pairs over 512 tokens | Own rows kept "
+            "(recorded) | Own rows outside the reference pairs | Plain accuracy on own rows | "
+            "Batch-mean accuracy (batch) | Recorded eval_accuracy | abs diff | Status |")
+        add("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        for m in backbone:
+            b, o = m["backbone"], m["backbone"]["own_filter"]
+            add(
+                f"| {m['label']} | {b['model_name']} | {b['training_pool']} | {b['n_parameters']:,} | "
+                f"{b['n_ref_pairs_over_max_length']} | {o['n_rows_kept']} ({o['n_rows_kept_recorded']}) | "
+                f"{o['n_rows_kept_not_reference_pairs']} | {fnum(o['accuracy'])} | "
+                f"{fnum(o['accuracy_batch_mean'])} ({o['eval_batch_size']}) | {fnum(o['recorded_eval_accuracy'])} | "
+                f"{o['abs_diff']:.2e} | {o['status']} |"
+            )
+        add("")
 
     add("## Eval subset composition")
     add("")
@@ -923,8 +1127,12 @@ def model_csv_rows(label, arm, seed, arr, ctx):
     ]
 
 
-def _order_key(arm, seed):
-    a = ARM_ORDER.index(arm) if arm in ARM_ORDER else len(ARM_ORDER)
+def _order_key(arm, seed, label=None):
+    order = ARM_ORDER + list(BACKBONE_ARMS)
+    a = order.index(arm) if arm in order else len(order)
+    if arm in BACKBONE_ARMS:
+        labels = backbone_labels(arm)
+        return (a, labels.index(label) if label in labels else len(labels))
     seeds = arm_seeds(arm)
     s = seeds.index(seed) if seed in seeds else len(seeds)
     return (a, s)
@@ -985,7 +1193,7 @@ def write_outputs(ctx, models, csv_rows, keep_existing=False, out_dir=None,
         models = kept + models
         csv_rows = old_rows + csv_rows
 
-    models.sort(key=lambda m: _order_key(m["arm"], m["seed"]))
+    models.sort(key=lambda m: _order_key(m["arm"], m["seed"], m["label"]))
     rank = {m["label"]: i for i, m in enumerate(models)}
     csv_rows.sort(key=lambda row: rank[row[0]])  # stable: pair order is kept
 
@@ -1116,11 +1324,11 @@ def main():
         sys.exit("Missing checkpoint(s), nothing scored:\n  " + "\n  ".join(missing))
 
     committed = {}
-    for arm in {s["arm"] for s in entries}:
+    for arm in {s["arm"] for s in entries if "role" not in s}:
         if not os.path.isfile(ARMS[arm]["committed"]):
             sys.exit(f"Missing committed results file for arm {arm}: {ARMS[arm]['committed']}")
         committed.update(load_committed(arm))
-    no_ref = [s["label"] for s in entries if s["label"] not in committed]
+    no_ref = [s["label"] for s in entries if "role" not in s and s["label"] not in committed]
     if no_ref:
         sys.exit(f"No committed accuracy / r_pooled found for: {no_ref}")
 
@@ -1130,10 +1338,24 @@ def main():
     models = []
     csv_rows = []
     for entry in entries:
-        arr, device, n_dropped_m, accuracy, r_pooled = score_model(entry, ctx["ref_signature"])
-        if n_dropped_m != ctx["n_dropped"]:
-            sys.exit(f"{entry['label']}: dropped {n_dropped_m} pairs, reference dropped {ctx['n_dropped']}")
-        repro = reproduction(entry, accuracy, r_pooled, committed[entry["label"]])
+        info = None
+        if "role" in entry:
+            arr, device, accuracy, r_pooled, info = score_backbone_model(entry, ctx)
+            recorded = info["own_filter"]["recorded_eval_accuracy"]
+            repro = {
+                "accuracy": accuracy,
+                "accuracy_committed": recorded,
+                "accuracy_abs_diff": abs(accuracy - recorded),
+                "r_pooled": r_pooled,
+                "r_pooled_committed": None,
+                "r_pooled_abs_diff": None,
+                "status": tolerance_status(abs(accuracy - recorded)),
+            }
+        else:
+            arr, device, n_dropped_m, accuracy, r_pooled = score_model(entry, ctx["ref_signature"])
+            if n_dropped_m != ctx["n_dropped"]:
+                sys.exit(f"{entry['label']}: dropped {n_dropped_m} pairs, reference dropped {ctx['n_dropped']}")
+            repro = reproduction(entry, accuracy, r_pooled, committed[entry["label"]])
 
         sha = None
         if entry["path"] is not None:
@@ -1156,17 +1378,28 @@ def main():
             "by_subset": None,
         }
         acc_c = repro["accuracy_committed"]
-        print(
-            f"[{entry['label']}] device={device}  "
-            f"accuracy={accuracy:.6f} (committed {'n/a' if acc_c is None else format(acc_c, '.6f')})  "
-            f"r_pooled={r_pooled:+.6f} (committed {repro['r_pooled_committed']:+.6f})  "
-            f"status={repro['status']}"
-            + (
-                f"  within_1e-6={repro['r_pooled_within_1e-6']}"
-                if "r_pooled_within_1e-6" in repro
-                else ""
+        if info is not None:
+            result["backbone"] = info
+            o = info["own_filter"]
+            print(
+                f"[{entry['label']}] device={device}  accuracy on the reference pairs={accuracy:.6f} "
+                f"(recorded eval_accuracy {acc_c:.6f}, status={repro['status']})  "
+                f"own rows: {o['n_rows_kept']} kept, batch-mean accuracy={o['accuracy_batch_mean']:.6f}, "
+                f"abs diff={o['abs_diff']:.2e}, status={o['status']}  "
+                f"reference pairs over {MAX_LENGTH} tokens: {info['n_ref_pairs_over_max_length']}"
             )
-        )
+        else:
+            print(
+                f"[{entry['label']}] device={device}  "
+                f"accuracy={accuracy:.6f} (committed {'n/a' if acc_c is None else format(acc_c, '.6f')})  "
+                f"r_pooled={r_pooled:+.6f} (committed {repro['r_pooled_committed']:+.6f})  "
+                f"status={repro['status']}"
+                + (
+                    f"  within_1e-6={repro['r_pooled_within_1e-6']}"
+                    if "r_pooled_within_1e-6" in repro
+                    else ""
+                )
+            )
 
         if repro["status"] != "stop":
             result["overall"], result["by_subset"] = model_metric_blocks(arr, ctx)
