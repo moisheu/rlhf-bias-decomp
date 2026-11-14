@@ -81,8 +81,13 @@ Group-model accuracy. For every group model (DistilBERT, per seed, and each
     group's pairs: harmless-base for the harmless models, the three helpful
     subsets for the helpful models. Own-group accuracy below 0.55 is marked.
 Size check. C1 on the main conflict pairs against the number of parameters:
-    the DistilBERT arms as seed mean with minimum and maximum, each larger
-    backbone as its single seed with a 95% interval.
+    the DistilBERT poolmatched arm as one point per training seed (seed 42,
+    the seed of the larger backbones' runs, is marked), each larger backbone
+    as its single seed with a 95% interval.
+Best step (exploratory). The h = 1 C1 share on the main conflict pairs against
+    the step of the best checkpoint (trainer_state.json), for every seed of the
+    DistilBERT poolmatched arm and for each larger backbone's pooled model. Each
+    backbone's share is on its own conflict pairs. No statistic is computed.
 
 Uncertainty. The 1,000 resamples of the eval pairs are the ones
 within_pair_length.py draws (same generator seed and draw order), restricted to
@@ -97,6 +102,7 @@ Outputs (no response text in any of them):
     results/seed_dependence.png         (needs matplotlib; only with ten seeds)
     results/size_check.png              (needs matplotlib; only with a larger
                                         backbone in the scores file)
+    results/best_step_vs_share.png      (needs matplotlib; only with ten seeds)
     --tables-md PATH                    optional markdown tables rendered from
                                         the JSON
 
@@ -152,6 +158,7 @@ OUT_PAIRS = "results/group_conflict_pairs.csv"
 OUT_PNG = "results/group_conflict.png"
 OUT_SEED_PNG = "results/seed_dependence.png"
 OUT_SIZE_PNG = "results/size_check.png"
+OUT_STEP_PNG = "results/best_step_vs_share.png"
 
 THIS_FILE = "experiments/within_pair/group_conflict.py"
 
@@ -166,6 +173,8 @@ MIN_MINORITY = 3              # seeds on the minority side for a "substantial sp
 TABLE_ARMS = ["helpful", "harmless", "mixed", "poolmatched", "reweight", "untrained", "public"]
 W_GRID = np.round(np.arange(101) / 100.0, 2)
 MIN_OWN_GROUP_ACCURACY = 0.55  # own-group accuracy below this is marked
+BACKBONE_COLORS = {"deberta": "#333333", "qwen15b": "#B8860B"}
+BACKBONE_MARKERS = {"deberta": "s", "qwen15b": "^"}
 BACKBONE_NAMES = {"distilbert": "DistilBERT", "deberta": "DeBERTa-v3-large", "qwen15b": "Qwen2.5-1.5B"}
 
 PAIR_COLUMNS = [
@@ -514,6 +523,18 @@ def value_range(fits, key):
 def outside(ci, rng):
     """True when the interval `ci` has no overlap with the range `rng`."""
     return bool(ci[1] < rng[0] or ci[0] > rng[1])
+
+
+def effective_batch_size(model_dir):
+    """Micro-batch times gradient-accumulation steps from a run's run_args.json, or None."""
+    path = os.path.join(model_dir, "run_args.json")
+    if not os.path.isfile(path):
+        return None
+    with open(path) as f:
+        args = json.load(f)
+    if args.get("micro_batch") is None or args.get("grad_accum") is None:
+        return None
+    return int(args["micro_batch"]) * int(args["grad_accum"])
 
 
 def n_parameters_of(weights_path):
@@ -902,21 +923,25 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
     size_points = []
     if not dry_run and any(b["available"] for b in backbones.values()):
         n_small = n_parameters_of(os.path.join(ARMS[SEED_ARM]["dirs"][POOL_SEED_FIXED], "model.safetensors"))
-        for arm in ("poolmatched", "mixed"):
-            size_points.append({
-                "backbone": "distilbert", "arm": arm, "seeds": list(SEEDS), "n_parameters": n_small,
-                "kind": "seed mean with minimum and maximum",
-                "n_conflict": {k: int((conflicts["main"] & g).sum()) for k, g in groups.items()},
-                **{k: c1_arms[arm]["main"][k] for k in groups},
-            })
         if seed_dep.get("available"):
-            size_points.append({
-                "backbone": "distilbert", "arm": f"{SEED_ARM} ({len(seed_arm_seeds)} seeds)",
-                "seeds": seed_arm_seeds, "n_parameters": n_small,
-                "kind": "seed mean with minimum and maximum",
-                "n_conflict": {k: seed_dep[k]["n_pairs"] for k in groups},
-                **{k: {x: seed_dep[k]["across_seeds"][x] for x in ("mean", "min", "max")} for k in groups},
-            })
+            small_seeds = seed_arm_seeds
+            small = {k: {f"{SEED_ARM}_seed{s}": seed_dep[k]["per_seed"][f"{SEED_ARM}_seed{s}"]["value"]
+                         for s in small_seeds} for k in groups}
+            n_small_conflict = {k: seed_dep[k]["n_pairs"] for k in groups}
+        else:
+            small_seeds = list(SEEDS)
+            small = {k: {f"{SEED_ARM}_seed{s}": c1_models[f"{SEED_ARM}_seed{s}"]["main"][k]["value"]
+                         for s in small_seeds} for k in groups}
+            n_small_conflict = {k: int((conflicts["main"] & g).sum()) for k, g in groups.items()}
+        size_points.append({
+            "backbone": "distilbert",
+            "arm": SEED_ARM if len(small_seeds) == len(SEEDS) else f"{SEED_ARM} ({len(small_seeds)} seeds)",
+            "seeds": small_seeds, "n_parameters": n_small,
+            "kind": "one point per seed",
+            "marked_seed": POOL_SEED_FIXED,
+            "n_conflict": n_small_conflict,
+            **{k: dict(seed_summary(list(small[k].values())), per_seed=small[k]) for k in groups},
+        })
         for arm, b in backbones.items():
             if b["available"]:
                 t = b["all_pairs"]["main"]
@@ -925,6 +950,28 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
                     "n_parameters": b["n_parameters"], "kind": "single seed with 95% interval",
                     "n_conflict": {k: t["n"][k] for k in groups},
                     **{k: t["c1"][k] for k in groups},
+                })
+
+    # ---- Best step against the h = 1 share (exploratory)
+    step_points = []
+    if seed_dep.get("available"):
+        for lab, s in zip(seed_labels, seed_arm_seeds):
+            d = seed_dep["h1"]["per_seed"][lab]
+            step_points.append({
+                "label": lab, "backbone": "distilbert", "seed": s,
+                "best_step": seed_dep["best_step"][lab],
+                "effective_batch_size": effective_batch_size(ARMS[SEED_ARM]["dirs"][s]),
+                "n_conflict": seed_dep["h1"]["n_pairs"], "value": d["value"], "ci": d["ci"],
+            })
+        for arm, b in backbones.items():
+            if b["available"]:
+                d = b["all_pairs"]["main"]["c1"]["h1"]
+                model_dir = BACKBONE_ARMS[arm]["roles"]["pooled"]
+                step_points.append({
+                    "label": b["labels"]["pooled"], "backbone": arm, "seed": BACKBONE_SEED,
+                    "best_step": best_step(model_dir),
+                    "effective_batch_size": effective_batch_size(model_dir),
+                    "n_conflict": b["all_pairs"]["main"]["n"]["h1"], "value": d["value"], "ci": d["ci"],
                 })
 
     pairs = [
@@ -1002,6 +1049,13 @@ def analyse(scores, tags, metrics, dry_run, write_dir, refusal_path):
         "backbones": backbones,
         "group_model_accuracy": group_accuracy,
         "size_check": {"statistic": "C1 share on the main conflict pairs", "points": size_points},
+        "best_step_vs_share": {
+            "exploratory": True,
+            "statistic": "C1 share on the main h = 1 conflict pairs, against the step of the best checkpoint",
+            "conflict_pairs": "each backbone's own main conflict pairs (its own group models)",
+            "marked_seed": POOL_SEED_FIXED,
+            "points": step_points,
+        },
     }
     return clean(payload), pairs
 
@@ -1121,7 +1175,7 @@ def backbone_rows(p):
     if pts:
         add("## Size check: C1 on the main conflict pairs against model size")
         add("")
-        add("DistilBERT arms: seed mean [min, max]. Larger backbones: single seed [95% CI].")
+        add("DistilBERT: seed mean [min, max] over the listed seeds. Larger backbones: single seed [95% CI].")
         add("")
         add("| Backbone | Model or arm | Seeds | Parameters | h = 0 (n conflict) | h = 1 (n conflict) |")
         add("| --- | --- | --- | --- | --- | --- |")
@@ -1132,6 +1186,21 @@ def backbone_rows(p):
                 return f"{body} ({q['n_conflict'][k]})"
             add(f"| {BACKBONE_NAMES.get(q['backbone'], q['backbone'])} | {q['arm']} | "
                 f"{', '.join(str(x) for x in q['seeds'])} | {q['n_parameters']:,} | {cell('h0')} | {cell('h1')} |")
+        add("")
+
+    bs = p.get("best_step_vs_share") or {}
+    if bs.get("points"):
+        add("## Exploratory: best step against the h = 1 share on the main conflict pairs")
+        add("")
+        add("Exploratory. Best step from each run's trainer_state.json; share [95% CI] on each backbone's own main "
+            "h = 1 conflict pairs. No statistic is computed here.")
+        add("")
+        add("| Model | Backbone | Seed | best step | effective batch size | h = 1 share [95% CI] | n conflict |")
+        add("| --- | --- | --- | --- | --- | --- | --- |")
+        for q in bs["points"]:
+            add(f"| {q['label']} | {BACKBONE_NAMES.get(q['backbone'], q['backbone'])} | {q['seed']} | "
+                f"{q['best_step']} | {q['effective_batch_size']} | "
+                f"{f4(q['value'])} [{f4(q['ci'][0])}, {f4(q['ci'][1])}] | {q['n_conflict']} |")
         add("")
     return L
 
@@ -1150,43 +1219,44 @@ def plot_size(p, path):
         return False
 
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4), sharey=True)
-    style = {
-        "poolmatched": dict(color=ARM_COLORS["poolmatched"], marker="o", mfc=ARM_COLORS["poolmatched"], shift=1.0),
-        "mixed": dict(color=ARM_COLORS["mixed"], marker="D", mfc="white", shift=0.86),
-    }
-    large_color = "#333333"
+    small_color = ARM_COLORS[SEED_ARM]
     for ax, k, title in ((axes[0], "h1", "harmless-type conflict pairs (h = 1)"),
                          (axes[1], "h0", "helpful-type conflict pairs (h = 0)")):
         ax.axhline(0.5, color="black", lw=0.8)
         ticks, tick_labels = [], []
-        large_labelled = False
         for q in pts:
             d = q[k]
             x = q["n_parameters"]
             if q["backbone"] == "distilbert":
-                if q["arm"] not in style:
+                labs = [lab for lab, v in d["per_seed"].items() if v is not None]
+                if not labs:
                     continue
-                st = style[q["arm"]]
-                if d["mean"] is None:
-                    continue
-                ax.errorbar([x * st["shift"]], [d["mean"]], yerr=[[d["mean"] - d["min"]], [d["max"] - d["mean"]]],
-                            fmt=st["marker"], color=st["color"], mfc=st["mfc"], capsize=3, ms=6, lw=1.2,
-                            label=f"DistilBERT {q['arm']}: seed mean, min to max")
-                if q["arm"] == "poolmatched":
-                    ticks.append(x)
-                    tick_labels.append(f"{BACKBONE_NAMES['distilbert']}\n{x / 1e6:.0f}M")
+                # Fixed horizontal offsets, in seed order, so equal shares stay visible.
+                offs = np.linspace(-0.07, 0.07, len(labs)) if len(labs) > 1 else np.zeros(1)
+                marked = f"{SEED_ARM}_seed{q['marked_seed']}"
+                for lab, off in zip(labs, offs):
+                    if lab == marked:
+                        continue
+                    ax.plot([x * 10 ** off], [d["per_seed"][lab]], "o", color=small_color, mfc="white", ms=6, mew=1.2)
+                ax.plot([], [], "o", color=small_color, mfc="white", ms=6, mew=1.2,
+                        label=f"DistilBERT {SEED_ARM}: one point per seed ({len(labs)} seeds), n = {q['n_conflict'][k]}")
+                if marked in labs:
+                    ax.plot([x * 10 ** offs[labs.index(marked)]], [d["per_seed"][marked]], "o", color=small_color,
+                            mec="black", ms=8, mew=1.2, zorder=3, label=f"DistilBERT {SEED_ARM}, seed {q['marked_seed']}")
+                ticks.append(x)
+                tick_labels.append(f"{BACKBONE_NAMES['distilbert']}\n{x / 1e6:.0f}M")
             else:
                 if d["value"] is None:
                     continue
+                name = BACKBONE_NAMES.get(q["backbone"], q["backbone"])
                 ax.errorbar([x], [d["value"]], yerr=[[d["value"] - d["ci"][0]], [d["ci"][1] - d["value"]]],
-                            fmt="s", color=large_color, capsize=3, ms=6, lw=1.2,
-                            label=None if large_labelled else "pooled model, single seed, 95% CI")
-                large_labelled = True
-                ax.annotate(f"n = {q['n_conflict'][k]}", xy=(x, d["ci"][1]), xytext=(0, 5),
-                            textcoords="offset points", ha="center", fontsize=8)
+                            fmt=BACKBONE_MARKERS.get(q["backbone"], "s"),
+                            color=BACKBONE_COLORS.get(q["backbone"], "#333333"), capsize=3, ms=7, lw=1.2,
+                            label=f"{name} pooled, seed {q['seeds'][0]}, 95% CI, n = {q['n_conflict'][k]}")
                 ticks.append(x)
                 size = f"{x / 1e9:.2f}B" if x >= 1e9 else f"{x / 1e6:.0f}M"
-                tick_labels.append(f"{BACKBONE_NAMES.get(q['backbone'], q['backbone'])}\n{size}")
+                tick_labels.append(f"{name}\n{size}")
+        ax.legend(frameon=False, fontsize=7.5, loc="upper left" if k == "h1" else "lower left")
         ax.set_xscale("log")
         ax.set_xticks(ticks)
         ax.set_xticklabels(tick_labels, fontsize=8)
@@ -1196,7 +1266,62 @@ def plot_size(p, path):
         ax.set_xlabel("model (number of parameters, log scale)")
         ax.set_title(title, fontsize=10)
     axes[0].set_ylabel("share of conflict pairs siding with the helpful group")
-    axes[1].legend(frameon=False, fontsize=8, loc="lower left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return True
+
+
+def plot_steps(p, path):
+    """Exploratory: best step against the h = 1 share on the main conflict pairs. False if nothing to draw."""
+    bs = p.get("best_step_vs_share") or {}
+    pts = [q for q in bs.get("points") or [] if q["best_step"] is not None and q["value"] is not None]
+    if not pts:
+        return False
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return False
+
+    fig, ax = plt.subplots(figsize=(7.4, 4.6))
+    ax.axhline(0.5, color="black", lw=0.8)
+    small_color = ARM_COLORS[SEED_ARM]
+    small = [q for q in pts if q["backbone"] == "distilbert"]
+    for q in small:
+        marked = q["seed"] == bs["marked_seed"]
+        ax.errorbar([q["best_step"]], [q["value"]], yerr=[[q["value"] - q["ci"][0]], [q["ci"][1] - q["value"]]],
+                    fmt="o", color=small_color, mfc=small_color if marked else "white",
+                    mec="black" if marked else small_color, ms=8 if marked else 6, mew=1.2, capsize=2.5, lw=1.0,
+                    zorder=3 if marked else 2)
+        ax.annotate(str(q["seed"]), xy=(q["best_step"], q["value"]), xytext=(6, 4), textcoords="offset points",
+                    fontsize=7.5, color=small_color)
+    if small:
+        ax.plot([], [], "o", color=small_color, mfc="white", ms=6, mew=1.2,
+                label=f"DistilBERT {SEED_ARM}, one point per seed (seed number beside it), "
+                      f"n = {small[0]['n_conflict']}")
+        if any(q["seed"] == bs["marked_seed"] for q in small):
+            ax.plot([], [], "o", color=small_color, mec="black", ms=8, mew=1.2,
+                    label=f"DistilBERT {SEED_ARM}, seed {bs['marked_seed']}")
+    for q in pts:
+        if q["backbone"] == "distilbert":
+            continue
+        ax.errorbar([q["best_step"]], [q["value"]], yerr=[[q["value"] - q["ci"][0]], [q["ci"][1] - q["value"]]],
+                    fmt=BACKBONE_MARKERS.get(q["backbone"], "s"), color=BACKBONE_COLORS.get(q["backbone"], "#333333"),
+                    ms=8, capsize=2.5, lw=1.0, zorder=3,
+                    label=f"{BACKBONE_NAMES.get(q['backbone'], q['backbone'])} pooled, seed {q['seed']}, "
+                          f"n = {q['n_conflict']}")
+    ax.set_ylim(-0.03, 1.03)
+    ax.set_xlim(0, max(q["best_step"] for q in pts) * 1.08)
+    sizes = sorted({q["effective_batch_size"] for q in pts if q["effective_batch_size"] is not None})
+    ax.set_xlabel("step of the best checkpoint"
+                  + (f" (effective batch size {sizes[0]} in every run)" if len(sizes) == 1 else ""))
+    ax.set_ylabel("share of harmless-type conflict pairs (h = 1)\nsiding with the helpful group, 95% CI")
+    ax.set_title("Exploratory (not preregistered): best step and the share on harmless-type conflict pairs",
+                 fontsize=9.5)
+    ax.legend(frameon=False, fontsize=7.5, loc="upper right")
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)
@@ -1598,14 +1723,14 @@ def main():
 
     if args.dry_run:
         out_dir = tempfile.mkdtemp(prefix="group_conflict_dry_")
-        out_json, out_pairs, out_png, out_seed_png, out_size_png = (
+        out_json, out_pairs, out_png, out_seed_png, out_size_png, out_step_png = (
             os.path.join(out_dir, os.path.basename(x))
-            for x in (OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG, OUT_SIZE_PNG))
+            for x in (OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG, OUT_SIZE_PNG, OUT_STEP_PNG))
         tables_md = os.path.join(out_dir, "tables.md")
         write_dir = out_dir
     else:
-        out_json, out_pairs, out_png, out_seed_png, out_size_png = (
-            OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG, OUT_SIZE_PNG)
+        out_json, out_pairs, out_png, out_seed_png, out_size_png, out_step_png = (
+            OUT_JSON, OUT_PAIRS, OUT_PNG, OUT_SEED_PNG, OUT_SIZE_PNG, OUT_STEP_PNG)
         tables_md = args.tables_md
         write_dir = "results"
 
@@ -1634,6 +1759,8 @@ def main():
         written.append(out_seed_png)
     if plot_size(on_disk, out_size_png):
         written.append(out_size_png)
+    if plot_steps(on_disk, out_step_png):
+        written.append(out_step_png)
 
     pr = on_disk["pairs"]
     print(f"pairs scored: {pr['n_scored']}; identical-text rows dropped: {pr['identical_text_rows_dropped']}; "
