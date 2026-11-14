@@ -403,6 +403,111 @@
       "has_training_args": true,
       "training_args_seed": 1,
       "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/pku_sha256.txt."
+    },
+    "deberta_harmless_seed42": {
+      "arm": "deberta",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_harmless_deberta_seed42_rerun",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "f79fe7c7ddf8f3438b389d5a95ccc9823ff6dcc524beb74816e4e8571f881d39",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "base_model": "microsoft/deberta-v3-large",
+      "base_model_revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+      "training_pool": "harmless",
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/deberta_sha256.txt. Harmless-pool model used for analysis (second run, training-loss stop rule)."
+    },
+    "deberta_helpful_seed42": {
+      "arm": "deberta",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_helpful_deberta_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "dd4a3887ae4105c6f5382d5c3ab28082ccf9057f03406298fa7b53267f8fdabe",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "base_model": "microsoft/deberta-v3-large",
+      "base_model_revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+      "training_pool": "helpful",
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/deberta_sha256.txt."
+    },
+    "deberta_pooled_seed42": {
+      "arm": "deberta",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_deberta_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "88c4ede9512820e20640b02768a1b9bdfb2e71125b296789c625967e718ee992",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "base_model": "microsoft/deberta-v3-large",
+      "base_model_revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+      "training_pool": "poolmatched",
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/deberta_sha256.txt."
+    },
+    "deberta_harmless_rulestopped": {
+      "arm": "deberta",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_harmless_deberta_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "b469491f45a93f019421569370b93f3fed800bd3002fa4aadf774446a216cd27",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "base_model": "microsoft/deberta-v3-large",
+      "base_model_revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+      "training_pool": "harmless",
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/deberta_sha256.txt. First harmless-pool run, stopped at step 1,000 by the accuracy rule; scored as an extra row only."
+    },
+    "qwen15b_harmless_seed42": {
+      "arm": "qwen15b",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_harmless_qwen15b_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "a6200fef90c71f8771ed08cd57126f9df3163a9ecdb88e509baa89eb50a4e382",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "base_model": "Qwen/Qwen2.5-1.5B",
+      "base_model_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "training_pool": "harmless",
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/qwen15b_sha256.txt."
+    },
+    "qwen15b_helpful_seed42": {
+      "arm": "qwen15b",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_helpful_qwen15b_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "efd32b33de9ac44db830f7557d9189b7f2eeeb2b1a7076006b11278cd3f9ca67",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "base_model": "Qwen/Qwen2.5-1.5B",
+      "base_model_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "training_pool": "helpful",
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/qwen15b_sha256.txt."
+    },
+    "qwen15b_pooled_seed42": {
+      "arm": "qwen15b",
+      "seed": 42,
+      "status": "present",
+      "path": "results/reward_model_poolmatched_qwen15b_seed42",
+      "machine": "Mac (Apple M3 Pro)",
+      "weights_file": "model.safetensors",
+      "sha256": "e9b9d5ee1a7f929bea2a28d9fca63e14915b4b2a116fe09a75d729eddea302b0",
+      "has_training_args": true,
+      "training_args_seed": 42,
+      "base_model": "Qwen/Qwen2.5-1.5B",
+      "base_model_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "training_pool": "poolmatched",
+      "note": "Trained on a GPU pod and copied to this machine; sha256 equals the value recorded in results/qwen15b_sha256.txt."
     }
   },
   "excluded": [
@@ -417,5 +522,5 @@
       "reason": "Empty directory, no weights."
     }
   ],
-  "updated": "2026-11-13T20:26:18+00:00"
+  "updated": "2026-11-14T03:48:39+00:00"
 }

@@ -1,0 +1,26 @@
+date: 2026-11-13 22:29:27
+batch: qwen15b
+code commit: 5fdc71a3f65fbf866455ad88c91c6c4b9f64e736
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A100-SXM4-80GB
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+tokenizers 0.22.2
+safetensors 0.8.0
+huggingface_hub 1.33.0
+sentencepiece 0.2.3
+google.protobuf 7.36.2
+NVIDIA A100-SXM4-80GB, 81920 MiB, 595.91.07
+--- sha256 of code ---
+17bc173ae7fd8d81ed0d71e196a78bcade21f276ae970fe0833033223ac60e63  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+4e27095fc4104a721be805b74ee0013251d429ce0a17b761583284529a788f9b  experiments/decomposition/run_batch_runpod.sh
+cad8fe8a7788a276269bb877a6622b2969290cb041cb24ceddbdfc1c69d2e95a  experiments/decomposition/check_padding_invariance.py
+dbb3daa1684397bf2f2102138fe1496d345b96a87c06978d9a71198d12681564  src/train_reward_model.py
+92478ba60f6b706932f0cf379595290e4ce025453f23ce2aad7fce0bb053ce46  src/data_utils.py

@@ -1,0 +1,119 @@
+===== [1/6] Start 2026-11-13 19:35:10 in /root/work/rlhf-bias-decomp: batch deberta, 3 runs (code commit: 519207b02974a2cf8442869bea1683a69d490675) =====
+overlay         400G   17M  400G   1% /
+===== [2/6] Environment setup =====
+Python 3.12.3
+torch 2.8.0+cu128 | cuda: True | NVIDIA A100-SXM4-80GB
+pinned-version check: transformers 5.9.0 (pinned 5.9.0) OK
+pinned-version check: trl 1.5.0 (pinned 1.5.0) OK
+pinned-version check: datasets 4.8.5 (pinned 4.8.5) OK
+pinned-version check: accelerate 1.13.0 (pinned 1.13.0) OK
+pinned-version check: scipy 1.17.1 (pinned 1.17.1) OK
+pinned-version check: numpy 2.4.6 (pinned 2.4.6) OK
+date: 2026-11-13 19:35:50
+batch: deberta
+code commit: 519207b02974a2cf8442869bea1683a69d490675
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A100-SXM4-80GB
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+tokenizers 0.22.2
+safetensors 0.8.0
+huggingface_hub 1.33.0
+sentencepiece 0.2.3
+google.protobuf 7.36.2
+NVIDIA A100-SXM4-80GB, 81920 MiB, 595.91.07
+--- sha256 of code ---
+17bc173ae7fd8d81ed0d71e196a78bcade21f276ae970fe0833033223ac60e63  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+4e27095fc4104a721be805b74ee0013251d429ce0a17b761583284529a788f9b  experiments/decomposition/run_batch_runpod.sh
+c083a6cfb8005300c2cfb84a5fd506133ee3d74086973d13393206859de38929  experiments/decomposition/check_padding_invariance.py
+dbb3daa1684397bf2f2102138fe1496d345b96a87c06978d9a71198d12681564  src/train_reward_model.py
+92478ba60f6b706932f0cf379595290e4ce025453f23ce2aad7fce0bb053ce46  src/data_utils.py
+===== [3/6] Hub access + pool check =====
+HF_TOKEN not set -- using anonymous Hub access (public datasets and model).
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating train split:   0%|          | 0/160800 [00:00<?, ? examples/s]Generating train split:  10%|▉         | 15358/160800 [00:00<00:01, 102077.84 examples/s]Generating train split:  19%|█▉        | 30676/160800 [00:00<00:01, 107101.19 examples/s]Generating train split:  31%|███       | 49138/160800 [00:00<00:01, 109337.55 examples/s]Generating train split:  39%|███▉      | 62408/160800 [00:00<00:00, 107483.80 examples/s]Generating train split:  47%|████▋     | 75820/160800 [00:00<00:00, 108626.44 examples/s]Generating train split:  55%|█████▌    | 89143/160800 [00:00<00:00, 98211.15 examples/s] Generating train split:  62%|██████▏   | 100249/160800 [00:01<00:00, 73156.47 examples/s]Generating train split:  71%|███████   | 113512/160800 [00:01<00:00, 67173.27 examples/s]Generating train split:  77%|███████▋  | 123909/160800 [00:01<00:00, 69676.99 examples/s]Generating train split:  84%|████████▎ | 134358/160800 [00:01<00:00, 73516.63 examples/s]Generating train split:  90%|████████▉ | 144714/160800 [00:01<00:00, 76486.16 examples/s]Generating train split:  96%|█████████▋| 155034/160800 [00:01<00:00, 77450.92 examples/s]Generating train split: 100%|██████████| 160800/160800 [00:01<00:00, 83502.11 examples/s]
+Generating test split:   0%|          | 0/8552 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 8552/8552 [00:00<00:00, 83812.58 examples/s]Generating test split: 100%|██████████| 8552/8552 [00:00<00:00, 83647.23 examples/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 13255 examples [00:00, 107638.08 examples/s]Generating train split: 26541 examples [00:00, 107796.60 examples/s]Generating train split: 39887 examples [00:00, 109255.46 examples/s]Generating train split: 43835 examples [00:00, 108586.09 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 2354 examples [00:00, 97082.54 examples/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 5579 examples [00:00, 45456.71 examples/s]Generating train split: 11149 examples [00:00, 45734.66 examples/s]Generating train split: 16718 examples [00:00, 44861.31 examples/s]Generating train split: 22007 examples [00:00, 45105.83 examples/s]Generating train split: 22007 examples [00:00, 45130.32 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 1137 examples [00:00, 42684.10 examples/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 10323 examples [00:00, 79916.50 examples/s]Generating train split: 20797 examples [00:00, 82103.69 examples/s]Generating train split: 31166 examples [00:00, 83432.91 examples/s]Generating train split: 41527 examples [00:00, 81766.89 examples/s]Generating train split: 51834 examples [00:00, 82311.10 examples/s]Generating train split: 52421 examples [00:00, 82006.38 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 2749 examples [00:00, 79647.85 examples/s]
+pool poolmatched 30000 ['chosen', 'rejected']
+pool helpful 30000 ['chosen', 'rejected']
+pool harmless 30000 ['chosen', 'rejected']
+pool check OK
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/390 [00:00<?, ?it/s]Loading weights:  96%|█████████▋| 376/390 [00:00<00:00, 3758.84it/s]Loading weights: 100%|██████████| 390/390 [00:00<00:00, 3808.95it/s]
+[transformers] [1mDebertaV2ForSequenceClassification LOAD REPORT[0m from: microsoft/deberta-v3-large
+Key                                     | Status     | 
+----------------------------------------+------------+-
+mask_predictions.dense.bias             | UNEXPECTED | 
+mask_predictions.LayerNorm.weight       | UNEXPECTED | 
+lm_predictions.lm_head.dense.weight     | UNEXPECTED | 
+mask_predictions.classifier.bias        | UNEXPECTED | 
+lm_predictions.lm_head.LayerNorm.bias   | UNEXPECTED | 
+lm_predictions.lm_head.bias             | UNEXPECTED | 
+mask_predictions.dense.weight           | UNEXPECTED | 
+mask_predictions.LayerNorm.bias         | UNEXPECTED | 
+lm_predictions.lm_head.dense.bias       | UNEXPECTED | 
+mask_predictions.classifier.weight      | UNEXPECTED | 
+lm_predictions.lm_head.LayerNorm.weight | UNEXPECTED | 
+classifier.weight                       | MISSING    | 
+pooler.dense.bias                       | MISSING    | 
+pooler.dense.weight                     | MISSING    | 
+classifier.bias                         | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+backbone microsoft/deberta-v3-large revision 64a8c8eab3e352a784c658aef62be1662607476f | prefix deberta | parameters 435062785 | dtype ['torch.float32'] | tokenizer DebertaV2Tokenizer eos 2 pad 0
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 11745.46it/s]
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_layer_norm.bias   | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
+vocab_projector.bias    | UNEXPECTED | 
+vocab_transform.bias    | UNEXPECTED | 
+classifier.bias         | MISSING    | 
+classifier.weight       | MISSING    | 
+pre_classifier.weight   | MISSING    | 
+pre_classifier.bias     | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+eval set load OK: 1000
+===== [4/6] Scheduler setup =====
+limit: 1 run(s) at a time
+===== [5/6] Train (up to 1 runs at a time) =====
+[2026-11-13 19:36:32] LAUNCH poolmatched_deberta_seed42 (limit 1 at a time)
+[2026-11-13 19:36:32] TRAIN start poolmatched_deberta_seed42
+[2026-11-13 20:22:46] TRAIN done poolmatched_deberta_seed42
+[2026-11-13 20:22:46] LAUNCH helpful_deberta_seed42 (limit 1 at a time)
+[2026-11-13 20:22:46] TRAIN start helpful_deberta_seed42
+[2026-11-13 21:00:40] TRAIN done helpful_deberta_seed42
+[2026-11-13 21:00:45] LAUNCH harmless_deberta_seed42 (limit 1 at a time)
+[2026-11-13 21:00:45] TRAIN start harmless_deberta_seed42
+[2026-11-13 21:12:36] TRAIN done harmless_deberta_seed42
+===== [6/6] Summary + hashes =====
+poolmatched_deberta_seed42 stopping_step=3500 best_step=2750 eval_accuracy=0.6577731092937854
+helpful_deberta_seed42   stopping_step=2750 best_step=2000 eval_accuracy=0.5890756304524526
+harmless_deberta_seed42  stopping_step=1000 best_step=750 eval_accuracy=0.4695378151260504
+3/3 models trained
+88c4ede9512820e20640b02768a1b9bdfb2e71125b296789c625967e718ee992  results/reward_model_poolmatched_deberta_seed42/model.safetensors
+dd4a3887ae4105c6f5382d5c3ab28082ccf9057f03406298fa7b53267f8fdabe  results/reward_model_helpful_deberta_seed42/model.safetensors
+b469491f45a93f019421569370b93f3fed800bd3002fa4aadf774446a216cd27  results/reward_model_harmless_deberta_seed42/model.safetensors
+===== FINISHED 2026-11-13 21:12:41. The pod is still running; this script does not stop it. =====
+[2026-11-14 00:47:39] TRAIN start harmless_deberta_seed42_rerun
+[2026-11-14 01:04:42] TRAIN done harmless_deberta_seed42_rerun

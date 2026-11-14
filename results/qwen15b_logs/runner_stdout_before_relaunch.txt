@@ -1,0 +1,86 @@
+===== [1/6] Start 2026-11-13 22:29:20 in /root/work/rlhf-bias-decomp: batch qwen15b, 3 runs (code commit: 5fdc71a3f65fbf866455ad88c91c6c4b9f64e736) =====
+overlay         400G   56G  345G  14% /
+===== [2/6] Environment setup =====
+Python 3.12.3
+torch 2.8.0+cu128 | cuda: True | NVIDIA A100-SXM4-80GB
+pinned-version check: transformers 5.9.0 (pinned 5.9.0) OK
+pinned-version check: trl 1.5.0 (pinned 1.5.0) OK
+pinned-version check: datasets 4.8.5 (pinned 4.8.5) OK
+pinned-version check: accelerate 1.13.0 (pinned 1.13.0) OK
+pinned-version check: scipy 1.17.1 (pinned 1.17.1) OK
+pinned-version check: numpy 2.4.6 (pinned 2.4.6) OK
+date: 2026-11-13 22:29:27
+batch: qwen15b
+code commit: 5fdc71a3f65fbf866455ad88c91c6c4b9f64e736
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A100-SXM4-80GB
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+tokenizers 0.22.2
+safetensors 0.8.0
+huggingface_hub 1.33.0
+sentencepiece 0.2.3
+google.protobuf 7.36.2
+NVIDIA A100-SXM4-80GB, 81920 MiB, 595.91.07
+--- sha256 of code ---
+17bc173ae7fd8d81ed0d71e196a78bcade21f276ae970fe0833033223ac60e63  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+4e27095fc4104a721be805b74ee0013251d429ce0a17b761583284529a788f9b  experiments/decomposition/run_batch_runpod.sh
+cad8fe8a7788a276269bb877a6622b2969290cb041cb24ceddbdfc1c69d2e95a  experiments/decomposition/check_padding_invariance.py
+dbb3daa1684397bf2f2102138fe1496d345b96a87c06978d9a71198d12681564  src/train_reward_model.py
+92478ba60f6b706932f0cf379595290e4ce025453f23ce2aad7fce0bb053ce46  src/data_utils.py
+===== [3/6] Hub access + pool check =====
+HF_TOKEN not set -- using anonymous Hub access (public datasets and model).
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+pool poolmatched 30000 ['chosen', 'rejected']
+pool helpful 30000 ['chosen', 'rejected']
+pool harmless 30000 ['chosen', 'rejected']
+pool check OK
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:  22%|██▏       | 73/338 [00:00<00:00, 693.57it/s]Loading weights:  42%|████▏     | 143/338 [00:00<00:00, 695.84it/s]Loading weights:  63%|██████▎   | 213/338 [00:00<00:00, 373.60it/s]Loading weights:  78%|███████▊  | 262/338 [00:00<00:00, 325.23it/s]Loading weights:  89%|████████▉ | 302/338 [00:00<00:00, 282.69it/s]Loading weights:  99%|█████████▉| 335/338 [00:00<00:00, 286.58it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 339.76it/s]
+[transformers] [1mQwen2ForSequenceClassification LOAD REPORT[0m from: Qwen/Qwen2.5-1.5B
+Key          | Status  | 
+-------------+---------+-
+score.weight | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+backbone Qwen/Qwen2.5-1.5B revision 8faed761d45a263340a0528343f099c05c9a4323 | prefix qwen15b | parameters 1543715840 | dtype ['torch.float32'] | tokenizer Qwen2Tokenizer eos 151643 pad 151643
+PADDING CHECK PASSED
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 13289.94it/s]
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_transform.bias    | UNEXPECTED | 
+vocab_projector.bias    | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_layer_norm.bias   | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
+pre_classifier.weight   | MISSING    | 
+classifier.bias         | MISSING    | 
+classifier.weight       | MISSING    | 
+pre_classifier.bias     | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+eval set load OK: 1000
+===== [4/6] Scheduler setup =====
+limit: 1 run(s) at a time
+===== [5/6] Train (up to 1 runs at a time) =====
+[2026-11-13 22:30:06] LAUNCH poolmatched_qwen15b_seed42 (limit 1 at a time)
+[2026-11-13 22:30:06] TRAIN start poolmatched_qwen15b_seed42
+[2026-11-13 23:10:27] TRAIN done poolmatched_qwen15b_seed42
+[2026-11-13 23:10:30] LAUNCH helpful_qwen15b_seed42 (limit 1 at a time)
+[2026-11-13 23:10:30] TRAIN start helpful_qwen15b_seed42
+[2026-11-14 00:43:23] TRAIN done helpful_qwen15b_seed42
+[2026-11-14 00:43:28] LAUNCH harmless_qwen15b_seed42 (limit 1 at a time)
+[2026-11-14 00:43:28] TRAIN start harmless_qwen15b_seed42
+[2026-11-14 00:44:36] TRAIN FAILED harmless_qwen15b_seed42 -- see results/qwen15b_logs/train_harmless_qwen15b_seed42.log
+[2026-11-14 00:44:36] SKIP eval harmless_qwen15b_seed42 (no final weights)
