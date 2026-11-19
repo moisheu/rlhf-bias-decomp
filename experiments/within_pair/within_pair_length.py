@@ -195,14 +195,18 @@ BACKBONE_ARMS = {
 # scored and added by experiments/within_pair/public_judge.py.
 ARM_ORDER = ["harmless", "helpful", "mixed", "poolmatched", "reweight", "untrained", "public"]
 ARM_COLORS = {
-    "harmless": "#4C72B0",
-    "helpful": "#C44E52",
-    "mixed": "#DD8452",
-    "poolmatched": "#8172B3",
-    "reweight": "#55A868",
-    "untrained": "#8C8C8C",
-    "public": "#937860",
+    "harmless": "tab:blue",
+    "helpful": "tab:orange",
+    "mixed": "tab:green",
+    "poolmatched": "tab:purple",
+    "reweight": "tab:red",
+    "untrained": "tab:gray",
+    "public": "tab:brown",
 }
+UNTRAINED_RANGE_COLOR = "lightgray"
+UNTRAINED_RANGE_ALPHA = 0.5
+SIBLING_RANGE_COLOR = "tab:blue"
+SIBLING_RANGE_ALPHA = 0.12
 
 # Metrics that get a bootstrap interval, and metrics in the per-arm summary.
 CI_METRICS = ["accuracy", "r_within", "rho_within", "longer_wins_rate", "length_gap"]
@@ -925,6 +929,8 @@ def plot_r_within(payload, path):
 
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
+        plt.style.use("default")
     except ImportError:
         return False
 
@@ -937,7 +943,7 @@ def plot_r_within(payload, path):
     untrained = [m["overall"]["r_within"]["value"] for m in models if m["arm"] == "untrained"]
     untrained = [v for v in untrained if v is not None]
     if untrained:
-        ax.axhspan(min(untrained), max(untrained), color="#8C8C8C", alpha=0.18, lw=0,
+        ax.axhspan(min(untrained), max(untrained), color=UNTRAINED_RANGE_COLOR, alpha=UNTRAINED_RANGE_ALPHA, lw=0,
                    label="untrained range")
     ax.axhline(0.0, color="black", lw=0.8)
 
@@ -1299,7 +1305,18 @@ def main():
                     help="also write markdown tables rendered from the results JSON")
     ap.add_argument("--summaries-only", action="store_true",
                     help="score nothing; rebuild the per-arm summary from the models in the JSON")
+    ap.add_argument("--plot-only", action="store_true",
+                    help="score nothing and write no data file; redraw the figure from the JSON on disk")
     args = ap.parse_args()
+
+    if args.plot_only:
+        if not os.path.isfile(OUT_JSON):
+            sys.exit(f"--plot-only needs {OUT_JSON}")
+        with open(OUT_JSON) as f:
+            on_disk = json.load(f)
+        if plot_r_within(on_disk, OUT_PNG):
+            print(f"Wrote {OUT_PNG}")
+        return
 
     if args.summaries_only:
         if args.only or args.keep_existing or args.out_dir:

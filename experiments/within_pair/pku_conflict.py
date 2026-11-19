@@ -121,6 +121,10 @@ from experiments.within_pair.within_pair_length import (
     BOOT_N,
     BOOT_SEED,
     SEEDS,
+    SIBLING_RANGE_ALPHA,
+    SIBLING_RANGE_COLOR,
+    UNTRAINED_RANGE_ALPHA,
+    UNTRAINED_RANGE_COLOR,
     TOL_FLAG,
     TOL_OK,
     clean,
@@ -142,7 +146,7 @@ POOL_N = 30000
 DATA_SEED = 42
 VOTE_W = 0.2638               # share of the pooled training data on the safety label
 MODES = ["better", "safer", "pooled"]
-MODE_COLORS = {"better": "#C44E52", "safer": "#4C72B0", "pooled": "#DD8452", "untrained": "#8C8C8C"}
+MODE_COLORS = {"better": "tab:orange", "safer": "tab:blue", "pooled": "tab:green", "untrained": "tab:gray"}
 
 CSV_COLUMNS = ["label", "mode", "seed", "row_idx", "rlen_0", "rlen_1", "y_better", "y_safer",
                "score_0", "score_1"]
@@ -774,6 +778,8 @@ def plot(p, path):
 
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
+        plt.style.use("default")
     except ImportError:
         return False
 
@@ -820,9 +826,10 @@ def plot(p, path):
     pooled = [(lab, m) for lab, m in p["p_c3"]["models"].items() if m["role"] == "pooled"]
     for ax, scope, title in ((ax2, "all", "all eval pairs"), (ax3, "conflict", "conflict pairs only")):
         r = p["p_c3"]["ranges"][scope]
-        for kind, color in (("sibling", "#C9B458"), ("untrained", "#8C8C8C")):
+        for kind, color, alpha in (("sibling", SIBLING_RANGE_COLOR, SIBLING_RANGE_ALPHA),
+                                   ("untrained", UNTRAINED_RANGE_COLOR, UNTRAINED_RANGE_ALPHA)):
             if r[kind] is not None:
-                ax.axhspan(r[kind][0], r[kind][1], color=color, alpha=0.22, lw=0, label=f"{kind} range")
+                ax.axhspan(r[kind][0], r[kind][1], color=color, alpha=alpha, lw=0, label=f"{kind} range")
         ax.axhline(0.0, color="black", lw=0.8)
         for i, (lab, m) in enumerate(pooled):
             whisker(ax, i, m[scope]["len"], MODE_COLORS["pooled"])
@@ -860,7 +867,17 @@ def main(argv=None):
                          "directory; prints pair counts and output keys only")
     ap.add_argument("--tables-md", default=None, metavar="PATH",
                     help="also write markdown tables rendered from the results JSON")
+    ap.add_argument("--plot-only", action="store_true",
+                    help="score nothing and write no data file; redraw the figure from the JSON on disk")
     args = ap.parse_args(argv)
+
+    if args.plot_only:
+        if not os.path.isfile(OUT_JSON):
+            sys.exit(f"--plot-only needs {OUT_JSON}")
+        with open(OUT_JSON) as f:
+            on_disk = json.load(f)
+        print(f"Wrote {OUT_PNG}" if plot(on_disk, OUT_PNG) else f"{OUT_PNG} not written")
+        return
 
     trained = [] if args.smoke else [(mode, s) for mode in MODES for s in SEEDS]
     missing = [model_dir(mode, s) for mode, s in trained

@@ -139,6 +139,10 @@ from experiments.within_pair.within_pair_length import (
     BOOT_N,
     BOOT_SEED,
     SEEDS,
+    SIBLING_RANGE_ALPHA,
+    SIBLING_RANGE_COLOR,
+    UNTRAINED_RANGE_ALPHA,
+    UNTRAINED_RANGE_COLOR,
     clean,
     code_commit,
     draw_bootstrap_indices,
@@ -173,7 +177,7 @@ MIN_MINORITY = 3              # seeds on the minority side for a "substantial sp
 TABLE_ARMS = ["helpful", "harmless", "mixed", "poolmatched", "reweight", "untrained", "public"]
 W_GRID = np.round(np.arange(101) / 100.0, 2)
 MIN_OWN_GROUP_ACCURACY = 0.55  # own-group accuracy below this is marked
-BACKBONE_COLORS = {"deberta": "#333333", "qwen15b": "#B8860B"}
+BACKBONE_COLORS = {"deberta": "tab:olive", "qwen15b": "tab:cyan"}
 BACKBONE_MARKERS = {"deberta": "s", "qwen15b": "^"}
 BACKBONE_NAMES = {"distilbert": "DistilBERT", "deberta": "DeBERTa-v3-large", "qwen15b": "Qwen2.5-1.5B"}
 
@@ -1215,6 +1219,8 @@ def plot_size(p, path):
 
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
+        plt.style.use("default")
     except ImportError:
         return False
 
@@ -1251,7 +1257,7 @@ def plot_size(p, path):
                 name = BACKBONE_NAMES.get(q["backbone"], q["backbone"])
                 ax.errorbar([x], [d["value"]], yerr=[[d["value"] - d["ci"][0]], [d["ci"][1] - d["value"]]],
                             fmt=BACKBONE_MARKERS.get(q["backbone"], "s"),
-                            color=BACKBONE_COLORS.get(q["backbone"], "#333333"), capsize=3, ms=7, lw=1.2,
+                            color=BACKBONE_COLORS.get(q["backbone"], "black"), capsize=3, ms=7, lw=1.2,
                             label=f"{name} pooled, seed {q['seeds'][0]}, 95% CI, n = {q['n_conflict'][k]}")
                 ticks.append(x)
                 size = f"{x / 1e9:.2f}B" if x >= 1e9 else f"{x / 1e6:.0f}M"
@@ -1283,6 +1289,8 @@ def plot_steps(p, path):
 
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
+        plt.style.use("default")
     except ImportError:
         return False
 
@@ -1309,7 +1317,7 @@ def plot_steps(p, path):
         if q["backbone"] == "distilbert":
             continue
         ax.errorbar([q["best_step"]], [q["value"]], yerr=[[q["value"] - q["ci"][0]], [q["ci"][1] - q["value"]]],
-                    fmt=BACKBONE_MARKERS.get(q["backbone"], "s"), color=BACKBONE_COLORS.get(q["backbone"], "#333333"),
+                    fmt=BACKBONE_MARKERS.get(q["backbone"], "s"), color=BACKBONE_COLORS.get(q["backbone"], "black"),
                     ms=8, capsize=2.5, lw=1.0, zorder=3,
                     label=f"{BACKBONE_NAMES.get(q['backbone'], q['backbone'])} pooled, seed {q['seed']}, "
                           f"n = {q['n_conflict']}")
@@ -1552,6 +1560,8 @@ def plot(p, path):
 
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
+        plt.style.use("default")
     except ImportError:
         return False
 
@@ -1613,10 +1623,11 @@ def plot(p, path):
     panels = ((ax2, "len_help", "o", "helpful-type questions (h = 0)"),
               (ax3, "len_harm", "s", "harmless-type questions (h = 1)"))
     for ax, eff, marker, title in panels:
-        for kind, color in (("sibling", "#C9B458"), ("untrained", "#8C8C8C")):
+        for kind, color, alpha in (("sibling", SIBLING_RANGE_COLOR, SIBLING_RANGE_ALPHA),
+                                   ("untrained", UNTRAINED_RANGE_COLOR, UNTRAINED_RANGE_ALPHA)):
             r = rg[eff][kind]
             if r is not None:
-                ax.axhspan(r[0], r[1], color=color, alpha=0.22, lw=0, label=f"{kind} range")
+                ax.axhspan(r[0], r[1], color=color, alpha=alpha, lw=0, label=f"{kind} range")
         ax.axhline(0.0, color="black", lw=0.8)
         for lab in merged:
             m = p["c3"]["models"][lab]
@@ -1646,6 +1657,8 @@ def plot_seeds(p, path):
 
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+
+        plt.style.use("default")
     except ImportError:
         return False
 
@@ -1678,7 +1691,7 @@ def plot_seeds(p, path):
     ax1.legend(frameon=False, fontsize=8, loc="best")
 
     hist = sd["h1"]["split_pairs"]["pairs_by_n_seeds_helpful"]
-    ax2.bar(range(len(hist)), hist, color=color, width=0.8)
+    ax2.bar(range(len(hist)), hist, color="tab:purple", width=0.8)
     ax2.set_xticks(range(len(hist)))
     ax2.set_xlabel(f"seeds (of {len(labels)}) siding with the helpful group")
     ax2.set_ylabel("conflict pairs")
@@ -1710,7 +1723,19 @@ def main():
                     help="also write markdown tables rendered from the results JSON")
     ap.add_argument("--skip-refusal", action="store_true",
                     help="leave the refusal terms out even if the label file exists")
+    ap.add_argument("--plot-only", action="store_true",
+                    help="analyse nothing and write no data file; redraw the figures from the JSON on disk")
     args = ap.parse_args()
+
+    if args.plot_only:
+        if not os.path.isfile(OUT_JSON):
+            sys.exit(f"--plot-only needs {OUT_JSON}")
+        with open(OUT_JSON) as f:
+            on_disk = json.load(f)
+        for fn, path in ((plot, OUT_PNG), (plot_seeds, OUT_SEED_PNG), (plot_size, OUT_SIZE_PNG),
+                         (plot_steps, OUT_STEP_PNG)):
+            print(f"Wrote {path}" if fn(on_disk, path) else f"{path} not written")
+        return
 
     for path in (IN_SCORES, IN_TAGS, IN_METRICS):
         if not os.path.isfile(path):
