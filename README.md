@@ -23,12 +23,12 @@ show how large that effect is for untrained judges and between seeds of one grou
 | Term | Meaning |
 | --- | --- |
 | Judge | A reward model: a model that gives an answer a score. A judge prefers the answer it scores higher. |
-| Rater groups | HH-RLHF was labeled under two instructions. The helpful raters chose the more helpful answer. The harmless raters chose the less harmful one. |
+| Rater groups | HH-RLHF was labeled under two instructions. The helpful raters chose the more helpful answer. The harmless raters marked the more harmful answer, so the other one counts as preferred. |
 | Helpful-type, harmless-type | A question from the helpful raters' data, or from the harmless raters' data. |
 | Group judge | A judge trained on one group's data only (helpful-only or harmless-only). |
 | Pooled judge | A judge trained on both groups' data. There are three kinds, called arms. Mixed: each training run draws its own pool. Pool-matched: every run trains on the same pool. Reweighted: pool-matched, with per-pair weights that balance answer lengths. |
 | Pool | The 30,000 training pairs of a judge. |
-| Conflict pair | A test pair on which the two group judges prefer different answers. |
+| Conflict pair | On HH-RLHF, a test pair on which the two group judges prefer different answers, each with a preference probability at least 0.05 away from 0.5. On PKU-SafeRLHF, a test pair whose two labels pick different answers. |
 | Weighted vote | A reference rule: average the two group judges' preferences, weighted by each group's share of the pool (26.4% harmless). |
 | Seed | The random seed of a training run. Runs that differ only in the seed show how much the outcome depends on the run. |
 | Base model | The pretrained model a judge is fine-tuned from, also called its backbone. Most judges use DistilBERT (66M parameters). Six use DeBERTa-v3-large (435M) or Qwen2.5-1.5B. |
@@ -165,8 +165,8 @@ outcome of each. This is what the repository can and cannot show about that.
   | Within-pair length | `cd69944`, Nov 12 11:17 | `8fb9a33`, Nov 12 11:30 |
   | Group conflicts | `3a05855`, Nov 12 18:23 | `778877c`, Nov 13 09:55 |
   | Seeds and PKU-SafeRLHF | `ce9e308`, Nov 13 11:02 | `5e20ec8`, Nov 13 14:46 |
-  | Refusals | `957dad3`, Nov 13 11:09 | `11bbcc3`, Nov 13 12:19 |
-  | Larger base models | `5cd0944`, Nov 13 21:56 | `a4ef411`, Nov 13 22:40 |
+  | Refusals | `8e7fbcc`, Nov 13 12:05 | `11bbcc3`, Nov 13 12:19 |
+  | Larger base models | `c1038a2`, Nov 13 22:01 | `a4ef411`, Nov 13 22:40 |
 
   Times are 2026 commit times in UTC-6.
 - `tables/table3_results.tex` rebuilds the result of each of the 15 analyses. The prediction
