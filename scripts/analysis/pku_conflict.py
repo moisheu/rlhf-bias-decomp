@@ -780,6 +780,8 @@ def plot(p, path):
         import matplotlib.pyplot as plt
 
         plt.style.use("default")
+        plt.rcParams["pdf.fonttype"] = 42  # embed TrueType fonts in PDF output
+        plt.rcParams["ps.fonttype"] = 42
     except ImportError:
         return False
 
