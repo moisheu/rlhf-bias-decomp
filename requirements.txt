@@ -6,6 +6,13 @@ numpy==2.4.6
 scipy==1.17.1
 pandas==3.0.3
 matplotlib==3.11.2
+# fonttools is pinned so that the PDF figures come out byte-identical.
+fonttools==4.68.0
+pillow==13.0.0
+contourpy==1.3.3
+cycler==0.12.1
+kiwisolver==1.5.1
+pyparsing==3.3.3
 statsmodels==0.14.6
 torch==2.12.0
 transformers==5.9.0
