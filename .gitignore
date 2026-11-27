@@ -23,7 +23,6 @@ data/cache/
 .DS_Store
 .vscode/
 .idea/
-.claude/settings.local.json
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
