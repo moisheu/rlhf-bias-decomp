@@ -40,7 +40,7 @@ show how large that effect is for untrained judges and between seeds of one grou
 1. **On HH-RLHF, pooled judges lean on question type and not on a vote.** The three mixed
    judges side with the helpful group on 84.9% of helpful-type conflicts and on 35.0% of
    harmless-type conflicts. A weighted vote would side with the helpful group on over 90% of
-   both (99.1% and 94.9%).
+   both.
 2. **Who wins depends on the training run.** Across 10 seeds on one fixed pool, the helpful
    group's share of harmless-type conflicts ranges from 24.3% to 60.3%. Cochran's Q test for a
    difference between seeds gives Q = 169.3.
@@ -49,6 +49,10 @@ show how large that effect is for untrained judges and between seeds of one grou
    label, so the question does not reveal which standard applies. Pooled judges side with the
    helpfulness label on 56.9% of the 236 conflict pairs, against 58.5% for a weighted vote,
    and agree with the vote's pick on 88% to 90% of them.
+4. **Pooled judges show no rule of their own.** Once both group judges are accounted for, no
+   length or refusal effect persists across seeds. Separately, reweighting the pool to balance
+   answer lengths removes about half of the within-pair length preference (47% to 59%). The
+   raw correlation between score and length over all answers falls by only 21% to 29%.
 
 All of these numbers are checked by `scripts/verify_paper_numbers.py`. The full list is in
 [tables/paper_numbers.md](tables/paper_numbers.md).
@@ -156,7 +160,8 @@ The paper reports 15 predictions that were fixed before each analysis ran, toget
 outcome of each. This is what the repository can and cannot show about that.
 
 - The predictions, their thresholds and their lock dates were recorded outside this
-  repository, so its history cannot show when they were written.
+  repository, so its history cannot show when they were written. The timestamps the paper
+  mentions belong to that outside record.
 - The history does show that, for each analysis, the code that fixes the decision rule was
   committed before the results it produced:
 
