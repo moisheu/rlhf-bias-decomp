@@ -1,8 +1,6 @@
 # Data and model artifacts (keep directories via .gitkeep, ignore contents)
 data/*
 !data/.gitkeep
-experiments/*
-!experiments/.gitkeep
 results/*
 !results/.gitkeep
 
