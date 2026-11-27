@@ -10,7 +10,7 @@ Both arms are scored against the pre-registered decision table VERBATIM, with th
 "CORR" role played by HUMAN (Arm A) and REWEIGHT (Arm B).
 
 Reads results/phase4/gen_{raw,human,reweight}_seed{42,0}.json and gen_sft.json.
-Run: python -m experiments.dpo.summarize_phase4
+Run: python -m legacy.dpo.summarize_phase4
 """
 import json
 import os

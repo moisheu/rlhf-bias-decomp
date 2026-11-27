@@ -1,8 +1,8 @@
 """
 Within-pair length metrics by refusal stratum.
 
-Reads the per-pair scores of experiments/within_pair/within_pair_length.py and
-the refusal labels of experiments/within_pair/refusal_labels.py and splits the
+Reads the per-pair scores of scripts/analysis/within_pair_length.py and
+the refusal labels of scripts/analysis/refusal_labels.py and splits the
 labelled eval pairs into three strata:
 
     both_comply    neither response is a refusal
@@ -28,7 +28,7 @@ Outputs (no response text):
                         refusal terms, from that fit
 
 Run from the repo root:
-    python -m experiments.within_pair.refusal_strata [--labels PATH] [--out PATH] [--tables-md PATH]
+    python -m scripts.analysis.refusal_strata [--labels PATH] [--out PATH] [--tables-md PATH]
 """
 import argparse
 import csv
@@ -39,7 +39,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
-from experiments.within_pair.within_pair_length import (
+from scripts.analysis.within_pair_length import (
     ARM_ORDER,
     BOOT_N,
     BOOT_SEED,
@@ -52,13 +52,13 @@ from experiments.within_pair.within_pair_length import (
     sha256_of,
     summary_groups,
 )
-from src.data_utils import HH_RLHF_SUBSETS
+from rlhf_bias.data import HH_RLHF_SUBSETS
 
 IN_SCORES = "results/within_pair_scores.csv"
 IN_LABELS = "results/refusal_labels.csv"
 IN_CONFLICT = "results/group_conflict.json"
 OUT_JSON = "results/refusal_strata.json"
-THIS_FILE = "experiments/within_pair/refusal_strata.py"
+THIS_FILE = "scripts/analysis/refusal_strata.py"
 
 STRATA = ["both_comply", "one_refuses", "both_refuse"]
 MIN_PAIRS = 30

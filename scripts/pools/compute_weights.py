@@ -1,10 +1,10 @@
 """
 Method 1 weight computation: subset-conditional length symmetrization
-(spec Method 1 + Refinement 1 thin-cell check).
+(docs/methods.md, section 4, with its thin-cell check).
 
 For the tagged seed=42 mixed pool:
   - dl_i = tok_len(chosen_i) - tok_len(rejected_i), response token count with
-    the DistilBERT tokenizer (spec S2). chosen/rejected share the prompt, so
+    the DistilBERT tokenizer (docs/methods.md, section 1). chosen/rejected share the prompt, so
     the response-only diff equals the full-sequence diff.
   - Within each subset, bin |dl| (dl != 0) into K quantile bins; each pair lands
     in cell (subset, bin, sign(dl)). dl == 0 -> weight 1.0.
@@ -12,14 +12,14 @@ For the tagged seed=42 mixed pool:
     the two signs carry equal weighted mass in every magnitude bin of every
     subset. Cap at 10.0, renormalize to mean 1.0.
 
-REFINEMENT 1 (mandatory thin-cell check, gates the weights):
+THIN-CELL CHECK (mandatory, gates the weights):
   - Report the full (subset x bin x sign) cell-count table at K=5.
   - If ANY cell in a subset has < 20 pairs, drop THAT subset to K=3 and
     recompute its bins. Report which subsets ended at K=3 vs K=5.
   - This runs BEFORE final weights are trusted; do not proceed to training
     until the table is reported and any thin-cell collapse is done.
 
-Run: python -m experiments.decomposition.compute_weights
+Run: python -m scripts.pools.compute_weights
 """
 import json
 import sys
@@ -27,7 +27,7 @@ import sys
 import numpy as np
 from transformers import AutoTokenizer
 
-from src.data_utils import HH_RLHF_SUBSETS, load_hh_rlhf_mixed
+from rlhf_bias.data import HH_RLHF_SUBSETS, load_hh_rlhf_mixed
 
 POOL_SEED = 42
 N_TRAIN = 30000
@@ -46,7 +46,7 @@ def response_of(text: str) -> str:
 
 
 def compute_dl(pool, tokenizer):
-    """Response-token-length gap per pair (spec S2)."""
+    """Response-token-length gap per pair (docs/methods.md, section 1)."""
     dl = np.empty(len(pool), dtype=np.int64)
     chosen = pool["chosen"]
     rejected = pool["rejected"]
@@ -119,8 +119,8 @@ def main():
     print(f"  dl: mean={dl.mean():.3f} median={np.median(dl):.1f} "
           f"frac_chosen_longer_raw={(dl>0).mean():.4f} frac_zero={(dl==0).mean():.4f}")
 
-    # --- Refinement 1: thin-cell check at K=5, per subset ---
-    print("\n=== Cell-count table (K=5) — Refinement 1 thin-cell check ===")
+    # --- Thin-cell check at K=5, per subset ---
+    print("\n=== Cell-count table (K=5), thin-cell check ===")
     subset_k = {}
     cells = {}
     for subset in HH_RLHF_SUBSETS:
@@ -200,7 +200,7 @@ def main():
     flag = not (0.48 <= frac_longer_weighted <= 0.52)
     if flag:
         print(f"\nSTOP/FLAG: weighted chosen-longer {frac_longer_weighted*100:.3f}% outside 48-52% "
-              f"(spec diagnostic gate).", file=sys.stderr)
+              f"(diagnostic gate).", file=sys.stderr)
 
     payload = {
         "pool_seed": POOL_SEED,

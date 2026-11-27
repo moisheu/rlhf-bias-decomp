@@ -3,7 +3,7 @@ Within-pair length metrics for one public reward model.
 
 Scores OpenAssistant/reward-model-deberta-v3-large-v2 (label
 `oasst_deberta_large`, arm `public`, seed -1) on exactly the eval pairs used by
-experiments/within_pair/within_pair_length.py and adds it to that script's
+scripts/analysis/within_pair_length.py and adds it to that script's
 outputs with the same metric definitions, bootstrap resamples and per-subset
 breakdown.
 
@@ -31,9 +31,9 @@ Sanity gate: accuracy on the kept pairs must be at least 0.60; below that the
 run stops without writing anything (the input format is probably wrong).
 
 Run from the repo root:
-    python -m experiments.within_pair.public_judge --smoke 10      # shapes only
-    python -m experiments.within_pair.public_judge --accuracy-only # no files
-    python -m experiments.within_pair.public_judge [--out-dir DIR] [--tables-md PATH]
+    python -m scripts.analysis.public_judge --smoke 10      # shapes only
+    python -m scripts.analysis.public_judge --accuracy-only # no files
+    python -m scripts.analysis.public_judge [--out-dir DIR] [--tables-md PATH]
 """
 import argparse
 import os
@@ -45,12 +45,12 @@ import transformers
 from huggingface_hub import model_info
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from experiments.decomposition.eval_length_correlation import (
+from rlhf_bias.scoring import (
     extract_response,
     get_device,
     pearson,
 )
-from experiments.within_pair.within_pair_length import (
+from scripts.analysis.within_pair_length import (
     eval_context,
     model_csv_rows,
     model_metric_blocks,
@@ -67,7 +67,7 @@ BATCH_SIZE = 8
 MIN_ACCURACY = 0.60
 MARKER = "\n\nAssistant:"
 
-THIS_FILE = "experiments/within_pair/public_judge.py"
+THIS_FILE = "scripts/analysis/public_judge.py"
 
 
 def split_question_answer(text):

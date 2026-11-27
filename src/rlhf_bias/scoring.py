@@ -1,8 +1,8 @@
 """
-Length-bias evaluation harness for Phase 3 decomposition.
+Length-bias evaluation harness for reward-model checkpoints.
 
 Scores a reward-model checkpoint on the FIXED benchmark eval set
-(n=1000, seed=42, HH-RLHF test split) and reports the Chunk 9 table:
+(n=1000, seed=42, HH-RLHF test split) and reports:
 eval accuracy, eval margin, and length-score Pearson r (pooled / chosen-only
 / rejected-only).
 
@@ -14,12 +14,12 @@ margin here match `trainer.evaluate()`:
     (TRL's `_prepare_dataset` filter) -> 937 of 1000 pairs survive,
   - score = model logit on the full Human/Assistant transcript.
 
-Length definition (spec S2): tokenizer token count of the RESPONSE text (the
+Length definition (docs/methods.md, section 1): tokenizer token count of the RESPONSE text (the
 part after the final "\\n\\nAssistant:"), the principled "what the model sees"
 choice. Full-sequence token length is reported alongside as a robustness line.
 
 Run from the repo root:
-    python -m experiments.decomposition.eval_length_correlation \
+    python -m rlhf_bias.scoring \
         --model-dir results/reward_model_mixed_seed42 --label mixed_seed42
 """
 import argparse
@@ -31,7 +31,7 @@ import numpy as np
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from src.data_utils import load_hh_rlhf_eval_subset
+from rlhf_bias.data import load_hh_rlhf_eval_subset
 
 EVAL_N = 1000
 EVAL_SEED = 42
@@ -96,7 +96,7 @@ def build_eval_records(tokenizer):
             n_dropped += 1
             continue
 
-        # Response-only token length (spec S2): tokens of the text the model
+        # Response-only token length (docs/methods.md, section 1): tokens of the text the model
         # sees for the response, excluding special tokens.
         resp_chosen = extract_response(chosen)
         resp_rejected = extract_response(rejected)
@@ -141,7 +141,7 @@ def evaluate_checkpoint(model_dir, label):
     seqlen_chosen = [r["seqlen_chosen"] for r in records]
     seqlen_rejected = [r["seqlen_rejected"] for r in records]
 
-    # Response-length correlations (primary, spec S2)
+    # Response-length correlations (primary)
     r_pooled = pearson(rlen_chosen + rlen_rejected, chosen_scores + rejected_scores)
     r_chosen = pearson(rlen_chosen, chosen_scores)
     r_rejected = pearson(rlen_rejected, rejected_scores)

@@ -48,8 +48,8 @@ import sys
 
 import numpy as np
 
-from experiments.decomposition.eval_length_correlation import EVAL_N, EVAL_SEED, extract_response
-from src.data_utils import load_hh_rlhf_eval_subset
+from rlhf_bias.scoring import EVAL_N, EVAL_SEED, extract_response
+from rlhf_bias.data import load_hh_rlhf_eval_subset
 
 IN_SCORES = "results/within_pair_scores.csv"
 OUT_LABELS = "results/refusal_labels.csv"

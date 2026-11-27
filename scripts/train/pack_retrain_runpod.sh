@@ -16,7 +16,7 @@
 # check files and the tar.
 #
 # Usage (from the unpacked repo root):
-#   bash experiments/decomposition/pack_retrain_runpod.sh
+#   bash scripts/train/pack_retrain_runpod.sh
 # Optional:
 #   PREFIX=name   file-name prefix for the result files, logs folder and tar
 #                 (default: retrain -> results/retrain_*.json, results/retrain_logs/)
@@ -27,6 +27,8 @@ set -eu
 
 REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 cd "$REPO_DIR"
+# The rlhf_bias package lives in src/.
+export PYTHONPATH="$REPO_DIR/src${PYTHONPATH:+:$PYTHONPATH}"
 PREFIX="${PREFIX:-retrain}"
 OUT_TAR="${OUT_TAR:-$(dirname "$REPO_DIR")/${PREFIX}_final.tar}"
 VENV="${VENV:-$HOME/.venvs/rlhf-bias}"

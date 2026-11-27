@@ -5,7 +5,7 @@ follows it.
 Sequence-classification heads on decoder backbones pool the last non-pad
 token, so a wrong pad id (or a pad id missing from the model config) makes the
 score depend on the padding. This script loads the tokenizer and model exactly
-as src.train_reward_model does (MODEL_NAME, TRAIN_SEED, TF32 env vars), takes
+as rlhf_bias.train does (MODEL_NAME, TRAIN_SEED, TF32 env vars), takes
 texts from the fixed eval set, appends the EOS token the way the trainer does,
 and scores each text
 
@@ -29,7 +29,7 @@ is expected to be large for a model that pools the last non-pad token and
 zero for one that pools the first token).
 
 Run from the repo root:
-  MODEL_NAME=Qwen/Qwen2.5-1.5B TF32=1 python -m experiments.decomposition.check_padding_invariance \
+  MODEL_NAME=Qwen/Qwen2.5-1.5B TF32=1 python -m scripts.train.check_padding_invariance \
       --out results/qwen15b_padding_check.json
 """
 import argparse
@@ -38,8 +38,8 @@ import sys
 
 import torch
 
-import src.train_reward_model as trm
-from src.data_utils import load_hh_rlhf_eval_subset
+import rlhf_bias.train as trm
+from rlhf_bias.data import load_hh_rlhf_eval_subset
 
 PAD_LENGTHS = (1, 8, 64, 256)
 MAX_LENGTH = 512

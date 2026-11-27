@@ -1,6 +1,6 @@
 """
 S1: reconstruct subset tags for the EXISTING seed=42 mixed pool by exact-match
-lookup (spec S1). Does NOT resample -- tags the identical 30k rows the mixed
+lookup (docs/methods.md, section 2). Does NOT resample -- tags the identical 30k rows the mixed
 baseline trained on, so the reweighting comparison is not confounded by a pool
 change.
 
@@ -11,10 +11,10 @@ Method:
   3. Load the mixed pool exactly as the baseline did:
      load_hh_rlhf_mixed(n=30000, seed=42).
   4. Map each row to its subset. Report coverage / collisions / unmatched.
-     STOP if unmatched > 0.5% (spec failure-mode guard #2).
+     STOP if unmatched > 0.5%.
   5. Save results/mixed_pool_subset_tags_seed42.json (row index -> subset).
 
-Run: python -m experiments.decomposition.build_subset_tags
+Run: python -m scripts.pools.build_subset_tags
 """
 import hashlib
 import json
@@ -22,7 +22,7 @@ import sys
 
 from datasets import load_dataset
 
-from src.data_utils import HH_RLHF_SUBSETS, load_hh_rlhf_mixed
+from rlhf_bias.data import HH_RLHF_SUBSETS, load_hh_rlhf_mixed
 
 POOL_SEED = 42
 N_TRAIN = 30000
@@ -86,7 +86,7 @@ def main():
         print(f"    {s:28} {counts[s]:6d}  ({counts[s]/n*100:5.2f}%)")
 
     if unmatched / n > 0.005:
-        print(f"\nSTOP: unmatched {unmatched/n*100:.3f}% > 0.5% (spec guard #2).", file=sys.stderr)
+        print(f"\nSTOP: unmatched {unmatched/n*100:.3f}% > 0.5%.", file=sys.stderr)
         sys.exit(1)
 
     payload = {

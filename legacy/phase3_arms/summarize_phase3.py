@@ -1,7 +1,7 @@
 """
 Summarize Phase 3 arms against the pre-registered decision table.
 
-Reads results/phase3_length_corr.json (produced by eval_length_correlation for
+Reads results/phase3_length_corr.json (produced by rlhf_bias.scoring for
 each arm) and prints, per method, the mean/range of pooled length-score r and
 accuracy across seeds, plus the pre-registered verdict.
 
@@ -16,7 +16,7 @@ Framing note (Refinement 2): the |r| <= 0.15 line is the pre-registered target,
 read as "~55% reduction from the +0.32 mixed baseline" -- an arbitrary but
 fixed line, not a principled constant.
 
-Run: python -m experiments.decomposition.summarize_phase3
+Run: python -m legacy.phase3_arms.summarize_phase3
 """
 import json
 import os

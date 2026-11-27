@@ -1,6 +1,6 @@
 """
 Counts describing the PKU-SafeRLHF train pool and eval set built by
-src.data_utils.load_pku_pairs / load_pku_eval. Writes counts only, never text.
+rlhf_bias.data.load_pku_pairs / load_pku_eval. Writes counts only, never text.
 
 Reported:
   - dataset revision, rows per split, rows dropped for identical responses
@@ -11,14 +11,14 @@ Reported:
     exact (prompt, response pair) also occurs in the train pool
 
 Run from the repo root:
-    python -m experiments.decomposition.check_pku_pairs
+    python -m scripts.pools.check_pku_pairs
 """
 import json
 
 from datasets import load_dataset
 from transformers import AutoTokenizer
 
-from src import data_utils as du
+from rlhf_bias import data as du
 
 OUT = "results/pku_pair_checks.json"
 MODEL_NAME = "distilbert-base-uncased"

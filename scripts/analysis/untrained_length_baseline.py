@@ -8,21 +8,21 @@ on the same fixed benchmark eval set as the trained runs, for each seed in
 be compared paired rather than only population-to-population.
 
 The eval-record construction, scoring, and Pearson computation are IMPORTED from
-experiments.decomposition.eval_length_correlation rather than reimplemented, so
+rlhf_bias.scoring rather than reimplemented, so
 these numbers are computed by exactly the same code path that produced
 results/phase3_length_corr.json for the trained checkpoints (same EOS-append,
 same >512-token pair filter -> 937 of 1000 pairs, same response-length
-definition from spec S2).
+definition from docs/methods.md, section 1).
 
 Determinism: torch.manual_seed(seed) is set immediately before from_pretrained,
 which is what makes the randomly-initialized classification head reproducible --
-this mirrors src/train_reward_model.py, which seeds at the same point for the
+this mirrors src/rlhf_bias/train.py, which seeds at the same point for the
 same reason. Runs on CPU by default: the head init and the forward pass are then
 bit-reproducible across machines, which matters for a number that goes in a
 paper. --device mps/cuda is available but not guaranteed bit-identical.
 
 Run from the repo root:
-    python -m experiments.untrained_length_baseline
+    python -m scripts.analysis.untrained_length_baseline
 """
 import argparse
 import json
@@ -31,7 +31,7 @@ import os
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from experiments.decomposition.eval_length_correlation import (
+from rlhf_bias.scoring import (
     build_eval_records,
     pearson,
     score_texts,
@@ -46,7 +46,7 @@ def untrained_correlations(seed, tokenizer, records, device):
     """Pooled / chosen-only / rejected-only length-score Pearson r for one
     freshly-initialized (untrained) scalar head."""
     # Seed BEFORE model creation so the random classification head is the thing
-    # under seed control (matches src/train_reward_model.py's ordering).
+    # under seed control (matches src/rlhf_bias/train.py's ordering).
     torch.manual_seed(seed)
     model = AutoModelForSequenceClassification.from_pretrained(MODEL_NAME, num_labels=1)
     model.eval()

@@ -4,7 +4,7 @@ Group-conflict analysis on per-pair reward margins.
 HH-RLHF pools pairs labelled under two instructions (helpful, harmless). This
 script compares reward models trained on the pooled data with single-group
 models on the pairs where the single-group models disagree. It reads the
-per-pair scores written by experiments/within_pair/within_pair_length.py and
+per-pair scores written by scripts/analysis/within_pair_length.py and
 rescores nothing:
 
     results/within_pair_scores.csv          per-model, per-pair scores and lengths
@@ -98,11 +98,11 @@ regression is refitted on every resample.
 Outputs (no response text in any of them):
     results/group_conflict.json
     results/group_conflict_pairs.csv
-    results/group_conflict.png          (needs matplotlib)
-    results/seed_dependence.png         (needs matplotlib; only with ten seeds)
-    results/size_check.png              (needs matplotlib; only with a larger
+    figures/group_conflict.png          (needs matplotlib)
+    figures/seed_dependence.png         (needs matplotlib; only with ten seeds)
+    figures/size_check.png              (needs matplotlib; only with a larger
                                         backbone in the scores file)
-    results/best_step_vs_share.png      (needs matplotlib; only with ten seeds)
+    figures/best_step_vs_share.png      (needs matplotlib; only with ten seeds)
     --tables-md PATH                    optional markdown tables rendered from
                                         the JSON
 
@@ -114,7 +114,7 @@ the seed-dependence block cycle through the three untrained models). It writes
 to a temporary directory and prints only row counts and output keys.
 
 Run from the repo root:
-    python -m experiments.within_pair.group_conflict [--dry-run] [--skip-refusal] [--tables-md PATH]
+    python -m scripts.analysis.group_conflict [--dry-run] [--skip-refusal] [--tables-md PATH]
 """
 import argparse
 import csv
@@ -128,9 +128,9 @@ import numpy as np
 from datasets import load_dataset
 from scipy.stats import spearmanr
 
-from experiments.decomposition.build_subset_tags import key_of
-from experiments.decomposition.eval_length_correlation import EVAL_N, EVAL_SEED, pearson
-from experiments.within_pair.within_pair_length import (
+from scripts.pools.build_subset_tags import key_of
+from rlhf_bias.scoring import EVAL_N, EVAL_SEED, pearson
+from scripts.analysis.within_pair_length import (
     ARM_COLORS,
     ARMS,
     BACKBONE_ARMS,
@@ -148,7 +148,7 @@ from experiments.within_pair.within_pair_length import (
     draw_bootstrap_indices,
     sha256_of,
 )
-from src.data_utils import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset, load_hh_rlhf_mixed
+from rlhf_bias.data import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset, load_hh_rlhf_mixed
 
 IN_SCORES = "results/within_pair_scores.csv"
 IN_TAGS = "results/eval_subset_tags_seed42.json"
@@ -159,12 +159,12 @@ POOL_TAGS = "results/mixed_pool_subset_tags_seed{seed}.json"
 
 OUT_JSON = "results/group_conflict.json"
 OUT_PAIRS = "results/group_conflict_pairs.csv"
-OUT_PNG = "results/group_conflict.png"
-OUT_SEED_PNG = "results/seed_dependence.png"
-OUT_SIZE_PNG = "results/size_check.png"
-OUT_STEP_PNG = "results/best_step_vs_share.png"
+OUT_PNG = "figures/group_conflict.png"
+OUT_SEED_PNG = "figures/seed_dependence.png"
+OUT_SIZE_PNG = "figures/size_check.png"
+OUT_STEP_PNG = "figures/best_step_vs_share.png"
 
-THIS_FILE = "experiments/within_pair/group_conflict.py"
+THIS_FILE = "scripts/analysis/group_conflict.py"
 
 IDENTICAL_ROWS = [224, 527, 540, 673, 815, 982]
 HARMLESS_SUBSET = "harmless-base"

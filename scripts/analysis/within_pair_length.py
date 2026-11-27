@@ -11,13 +11,13 @@ the within-pair score margin to the within-pair response-length difference:
 
 Both responses of a pair share one prompt, so anything that depends only on the
 prompt cancels in these differences. The pooled length-score Pearson r used by
-experiments/decomposition/eval_length_correlation.py is recomputed alongside
+src/rlhf_bias/scoring.py is recomputed alongside
 and compared with the committed value for the same model, as a check that the
 same checkpoint and scoring path are in use.
 
 Eval-record construction, scoring, Pearson r and device selection are imported
-from experiments.decomposition.eval_length_correlation, not reimplemented.
-Untrained models are built as in experiments/untrained_length_baseline.py:
+from rlhf_bias.scoring, not reimplemented.
+Untrained models are built as in scripts/analysis/untrained_length_baseline.py:
 torch.manual_seed(seed) immediately before from_pretrained, scored on CPU.
 
 Larger backbones (arms `deberta`: microsoft/deberta-v3-large, and `qwen15b`:
@@ -40,7 +40,7 @@ arms have no per-arm summary and are not drawn in the figure.
 Each eval pair is tagged with its HH-RLHF subset by exact-match lookup,
 sha1(chosen + "\\x00" + rejected) -> subset, over the four subsets' test
 splits (same key function and tie-break order as
-experiments/decomposition/build_subset_tags.py).
+scripts/pools/build_subset_tags.py).
 
 Uncertainty: 1,000 bootstrap resamples of pairs. The resample indices are drawn
 once and reused for every model, so differences between models are paired.
@@ -53,7 +53,7 @@ Outputs (no response text in any of them):
                                            (each arm over seeds 42, 0, 1; an
                                            arm with more seeds also has a
                                            summary over all of them)
-    results/within_pair_length.png         r_within per model (needs matplotlib)
+    figures/within_pair_length.png         r_within per model (needs matplotlib)
     --tables-md PATH                       optional markdown tables rendered
                                            from the JSON
 
@@ -61,16 +61,16 @@ With --keep-existing, models already in the CSV and JSON are kept as they are
 and the models scored in this run are added (or replace the entry with the same
 label). The eval pairs and the bootstrap resamples are deterministic, so kept
 and new models share them; the run stops if the eval block on disk differs.
-experiments/within_pair/public_judge.py adds its model the same way.
+scripts/analysis/public_judge.py adds its model the same way.
 
 --summaries-only scores nothing: it rebuilds the per-arm summary from the
 models already in the JSON, leaves every model entry and the CSV as they are,
 and re-renders the tables and the figure.
 
 Run from the repo root:
-    python -m experiments.within_pair.within_pair_length \
+    python -m scripts.analysis.within_pair_length \
         [--only LABEL ...] [--keep-existing] [--out-dir DIR] [--tables-md PATH]
-    python -m experiments.within_pair.within_pair_length --summaries-only [--tables-md PATH]
+    python -m scripts.analysis.within_pair_length --summaries-only [--tables-md PATH]
 """
 import argparse
 import csv
@@ -90,8 +90,8 @@ from datasets import load_dataset
 from scipy.stats import spearmanr
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from experiments.decomposition.build_subset_tags import key_of
-from experiments.decomposition.eval_length_correlation import (
+from scripts.pools.build_subset_tags import key_of
+from rlhf_bias.scoring import (
     EVAL_N,
     EVAL_SEED,
     MAX_LENGTH,
@@ -100,7 +100,7 @@ from experiments.decomposition.eval_length_correlation import (
     pearson,
     score_texts,
 )
-from src.data_utils import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset
+from rlhf_bias.data import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset
 
 BASE_MODEL = "distilbert-base-uncased"
 SEEDS = [42, 0, 1]
@@ -118,7 +118,7 @@ UNTRAINED_TOL = 1e-6
 OUT_TAGS = "results/eval_subset_tags_seed42.json"
 OUT_CSV = "results/within_pair_scores.csv"
 OUT_JSON = "results/within_pair_length.json"
-OUT_PNG = "results/within_pair_length.png"
+OUT_PNG = "figures/within_pair_length.png"
 MANIFEST = "results/checkpoint_manifest.json"
 
 # arm -> checkpoint directory per seed (None = built in memory) and the
@@ -192,7 +192,7 @@ BACKBONE_ARMS = {
 }
 
 # Display / output order. "public" has no entry in ARMS: its single model is
-# scored and added by experiments/within_pair/public_judge.py.
+# scored and added by scripts/analysis/public_judge.py.
 ARM_ORDER = ["harmless", "helpful", "mixed", "poolmatched", "reweight", "untrained", "public"]
 ARM_COLORS = {
     "harmless": "tab:blue",
@@ -324,10 +324,10 @@ def code_commit(extra_paths=()):
         ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
     paths = [
-        "experiments/within_pair/within_pair_length.py",
-        "experiments/decomposition/eval_length_correlation.py",
-        "experiments/decomposition/build_subset_tags.py",
-        "src/data_utils.py",
+        "scripts/analysis/within_pair_length.py",
+        "src/rlhf_bias/scoring.py",
+        "scripts/pools/build_subset_tags.py",
+        "src/rlhf_bias/data.py",
         *extra_paths,
     ]
     dirty = False
@@ -609,7 +609,7 @@ def score_model(entry, ref_signature):
     arr["margin"] = arr["score_chosen"] - arr["score_rejected"]
     arr["dlen"] = arr["rlen_chosen"] - arr["rlen_rejected"]
 
-    # Same computation as eval_length_correlation.evaluate_checkpoint.
+    # Same computation as rlhf_bias.scoring.evaluate_checkpoint.
     diffs = np.array(chosen_scores) - np.array(rejected_scores)
     accuracy = float((diffs > 0).mean())
     r_pooled = pearson(
@@ -988,7 +988,7 @@ def plot_r_within(payload, path):
 
 # --------------------------------------------------------------------------
 # Eval context, per-model results and output writing (shared with
-# experiments/within_pair/public_judge.py)
+# scripts/analysis/public_judge.py)
 # --------------------------------------------------------------------------
 
 def out_paths(out_dir=None):

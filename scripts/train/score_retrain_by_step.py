@@ -11,13 +11,13 @@ set and reports, per scored model:
 Nothing is reimplemented here. Scoring, the metric definitions, the subset tags
 and the bootstrap (same resample count and RNG seed, indices drawn once and
 reused for every scored model) are imported from
-experiments/within_pair/within_pair_length.py, which must be importable from
+scripts/analysis/within_pair_length.py, which must be importable from
 the repo root together with the eval-record builder it relies on.
 
 Untrained models are not scored. No response text is written.
 
 Run from the repo root:
-    python -m experiments.decomposition.score_retrain_by_step \
+    python -m scripts.train.score_retrain_by_step \
         --runs-root results --out results/retrain_by_step.json
 """
 import argparse
@@ -30,20 +30,20 @@ from datetime import datetime, timezone
 import numpy as np
 from transformers import AutoTokenizer
 
-from experiments.decomposition.eval_length_correlation import EVAL_N, EVAL_SEED, build_eval_records
-from experiments.within_pair import within_pair_length as wp
-from src.data_utils import load_hh_rlhf_eval_subset
+from rlhf_bias.scoring import EVAL_N, EVAL_SEED, build_eval_records
+from scripts.analysis import within_pair_length as wp
+from rlhf_bias.data import load_hh_rlhf_eval_subset
 
 RUNS = [
     "poolmatched_seed42", "poolmatched_seed0", "poolmatched_seed1",
     "reweight_seed42", "reweight_seed0", "reweight_seed1",
 ]
 CODE_FILES = [
-    "experiments/within_pair/within_pair_length.py",
-    "experiments/decomposition/eval_length_correlation.py",
-    "experiments/decomposition/build_subset_tags.py",
-    "experiments/decomposition/score_retrain_by_step.py",
-    "src/data_utils.py",
+    "scripts/analysis/within_pair_length.py",
+    "src/rlhf_bias/scoring.py",
+    "scripts/pools/build_subset_tags.py",
+    "scripts/train/score_retrain_by_step.py",
+    "src/rlhf_bias/data.py",
 ]
 
 

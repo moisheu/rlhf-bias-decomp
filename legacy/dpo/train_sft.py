@@ -6,7 +6,7 @@ start from this single checkpoint so arm differences aren't confounded by init.
 Plain transformers Trainer + causal LM (mlm=False) — version-stable, no TRL SFT
 API surface to track.
 
-Run:  python -m experiments.dpo.train_sft
+Run:  python -m legacy.dpo.train_sft
 Env:  FORCE_CPU=1 to force CPU; SFT_EPOCHS (default 1).
 """
 import json

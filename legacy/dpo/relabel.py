@@ -12,10 +12,10 @@ labeled file exists, also reports pairwise RM disagreement and saves the mask.
 
 Run:
   # human anchor (no RM):
-  python -m experiments.dpo.relabel --labeler human
+  python -m legacy.dpo.relabel --labeler human
   # RM relabelers:
-  python -m experiments.dpo.relabel --labeler raw      --model-dir results/reward_model_mixed_seed42
-  python -m experiments.dpo.relabel --labeler reweight --model-dir results/reward_model_reweight_seed0
+  python -m legacy.dpo.relabel --labeler raw      --model-dir results/reward_model_mixed_seed42
+  python -m legacy.dpo.relabel --labeler reweight --model-dir results/reward_model_reweight_seed0
 """
 import argparse
 import json

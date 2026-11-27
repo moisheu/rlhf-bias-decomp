@@ -9,11 +9,11 @@ labels (`pooled`). This script scores them on one eval sample and compares the
 pooled models with the single-label models on the pairs where the two labels
 disagree.
 
-Eval pairs. The 1,000-row test sample of src.data_utils.load_pku_pairs (the
+Eval pairs. The 1,000-row test sample of rlhf_bias.data.load_pku_pairs (the
 pooled early-stopping eval set of load_pku_eval gives y_pooled), with
 pairs dropped when either transcript is over 512 distilbert-base-uncased tokens
 (same construction as build_eval_records in
-experiments/decomposition/eval_length_correlation.py: EOS appended, default
+src/rlhf_bias/scoring.py: EOS appended, default
 special tokens, response-only token counts without special tokens). Per pair:
     rlen_0, rlen_1      response-only token counts
     dlen                rlen_1 - rlen_0
@@ -22,8 +22,8 @@ special tokens, response-only token counts without special tokens). Per pair:
 Margins are oriented the same way for every model: m = score_1 - score_0.
 
 Models. results/reward_model_pku_{better,safer,pooled}_seed{42,0,1}, scored with
-score_texts from eval_length_correlation.py, and three untrained models built as
-in experiments/within_pair/within_pair_length.py (torch.manual_seed(seed)
+score_texts from src/rlhf_bias/scoring.py, and three untrained models built as
+in scripts/analysis/within_pair_length.py (torch.manual_seed(seed)
 immediately before from_pretrained, CPU).
 
 Reproduction. Each trained model's accuracy against y_pooled is compared with
@@ -74,7 +74,7 @@ Outputs (no response text in any of them):
     results/pku_scores.csv       label, mode, seed, row_idx, rlen_0, rlen_1,
                                  y_better, y_safer, score_0, score_1
     results/pku_conflict.json
-    results/pku_conflict.png     (needs matplotlib)
+    figures/pku_conflict.png     (needs matplotlib)
     --tables-md PATH             optional markdown tables rendered from the JSON
 
 --smoke scores the untrained models only and lets them stand in for every role
@@ -83,7 +83,7 @@ models, the untrained model of the same seed for each pooled model). It writes
 to a temporary directory and prints only pair counts and output keys.
 
 Run from the repo root:
-    python -m experiments.within_pair.pku_conflict [--smoke] [--tables-md PATH]
+    python -m scripts.analysis.pku_conflict [--smoke] [--tables-md PATH]
 """
 import argparse
 import csv
@@ -98,13 +98,13 @@ import numpy as np
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from experiments.decomposition.eval_length_correlation import (
+from rlhf_bias.scoring import (
     MAX_LENGTH,
     extract_response,
     get_device,
     score_texts,
 )
-from experiments.within_pair.group_conflict import (
+from scripts.analysis.group_conflict import (
     ci_cell,
     f4,
     mmm_cell,
@@ -116,7 +116,7 @@ from experiments.within_pair.group_conflict import (
     sigmoid,
     value_range,
 )
-from experiments.within_pair.within_pair_length import (
+from scripts.analysis.within_pair_length import (
     BASE_MODEL,
     BOOT_N,
     BOOT_SEED,
@@ -136,8 +136,8 @@ from experiments.within_pair.within_pair_length import (
 
 OUT_CSV = "results/pku_scores.csv"
 OUT_JSON = "results/pku_conflict.json"
-OUT_PNG = "results/pku_conflict.png"
-THIS_FILE = "experiments/within_pair/pku_conflict.py"
+OUT_PNG = "figures/pku_conflict.png"
+THIS_FILE = "scripts/analysis/pku_conflict.py"
 
 EVAL_SPLIT = "test"
 EVAL_N = 1000
@@ -168,7 +168,7 @@ def label_of(mode, seed):
 
 def _load_eval(label):
     """The eval sample under one label; the pooled label is the early-stopping eval set's."""
-    from src.data_utils import load_pku_eval, load_pku_pairs
+    from rlhf_bias.data import load_pku_eval, load_pku_pairs
 
     if label == "pooled":
         return load_pku_eval(n=EVAL_N, seed=DATA_SEED, keep_metadata=True)
@@ -228,7 +228,7 @@ def train_pool_overlap():
     """
     from datasets import load_dataset
 
-    from src import data_utils as du
+    from rlhf_bias import data as du
 
     def prompts(split, row_idx):
         raw = load_dataset(du.PKU_SAFERLHF_REPO, du.PKU_SAFERLHF_CONFIG, split=split,
@@ -249,7 +249,7 @@ def train_pool_overlap():
 
 def data_stats():
     """Counts describing the eval sample and the pooled training data (no text)."""
-    from src.data_utils import pku_pairs_stats
+    from rlhf_bias.data import pku_pairs_stats
 
     pool = pku_pairs_stats(POOL_SPLIT, POOL_N, seed=DATA_SEED)
     n_conf = pool["n_better_ne_safer"]

@@ -3,7 +3,7 @@ Phase 4 CPU smoke test: exercises SFT (causal LM), DPO (TRL DPOTrainer/DPOConfig
 1.5.0), and generation on tiny data in a tmp dir, to catch API/version bugs
 before spending Colab GPU time. Not a real run.
 
-Run: FORCE_CPU=1 python -m experiments.dpo.smoke_test
+Run: FORCE_CPU=1 python -m legacy.dpo.smoke_test
 """
 import os
 import shutil

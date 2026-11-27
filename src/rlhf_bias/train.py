@@ -3,12 +3,12 @@ Train a baseline reward model on a subset of HH-RLHF, with early stopping
 on held-out eval accuracy (not train loss).
 
 Run from the repo root:
-    FORCE_CPU=1 python -m src.train_reward_model
-    FORCE_CPU=1 DATA_MODE=mixed python -m src.train_reward_model
-    DATA_MODE=helpful TRAIN_SEED=42 python -m src.train_reward_model
-    DATA_MODE=pku_pooled TRAIN_SEED=42 python -m src.train_reward_model
+    FORCE_CPU=1 python -m rlhf_bias.train
+    FORCE_CPU=1 DATA_MODE=mixed python -m rlhf_bias.train
+    DATA_MODE=helpful TRAIN_SEED=42 python -m rlhf_bias.train
+    DATA_MODE=pku_pooled TRAIN_SEED=42 python -m rlhf_bias.train
     MODEL_NAME=microsoft/deberta-v3-large DATA_MODE=poolmatched TRAIN_BATCH=8 TF32=1 \
-        python -m src.train_reward_model
+        python -m rlhf_bias.train
 
 Optional env vars (all default to the original DistilBERT behaviour):
     MODEL_NAME            Hub id of the backbone (default distilbert-base-uncased)
@@ -45,7 +45,7 @@ from transformers import (
 )
 from trl import RewardConfig, RewardTrainer
 
-from src.data_utils import (
+from rlhf_bias.data import (
     hh_rlhf_helpful_subset_counts,
     load_hh_rlhf_eval_subset,
     load_hh_rlhf_helpful,
@@ -70,7 +70,7 @@ else:
     assert MODEL_PREFIX, f"set MODEL_PREFIX for backbone {MODEL_NAME}"
 SEED = int(os.environ.get("TRAIN_SEED", "42"))
 # "harmless" = load_hh_rlhf_subset's unshuffled harmless-base-only prefix
-# (original Phase 1 pool); "mixed" = load_hh_rlhf_mixed, shuffled across all
+# (the original pool); "mixed" = load_hh_rlhf_mixed, shuffled across all
 # four subsets before truncating, seeded on TRAIN_SEED so each seed draws its
 # own (slightly different) mixed pool; "helpful" = load_hh_rlhf_helpful, the
 # three helpful subsets only, with ONE fixed pool (HELPFUL_POOL_SEED) for every
@@ -82,7 +82,7 @@ SEED = int(os.environ.get("TRAIN_SEED", "42"))
 # (load_pku_eval) instead of the HH-RLHF eval set.
 # "poolmatched" = load_hh_rlhf_mixed with ONE fixed pool (POOLMATCHED_POOL_SEED)
 # for every training seed and no weights: the same 30k rows as the
-# METHOD=poolmatched runs of experiments/decomposition/train_phase3.py, trained
+# METHOD=poolmatched runs of scripts/train/train_pooled_arm.py, trained
 # here with the plain RewardTrainer.
 DATA_MODE = os.environ.get("DATA_MODE", "harmless")
 PKU_MODES = {"pku_better": "better", "pku_safer": "safer", "pku_pooled": "pooled"}

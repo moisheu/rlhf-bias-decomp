@@ -8,7 +8,7 @@ GPU time on a full retrain. Two stages, mirroring the real pipeline:
      behavior somehow (it uses a different loss mechanism than SFT's causal-LM
      labels, so this isn't guaranteed by the SFT fix alone).
 
-Run: FORCE_CPU=1 python -m experiments.dpo.verify_eos_fix
+Run: FORCE_CPU=1 python -m legacy.dpo.verify_eos_fix
 """
 import shutil
 
@@ -17,7 +17,7 @@ from datasets import Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
 from trl import DPOConfig, DPOTrainer
 
-from experiments.dpo.train_sft import KeepFirstEOSCollator
+from legacy.dpo.train_sft import KeepFirstEOSCollator
 
 TMP = "results/phase4/_verify_eos_tmp"
 MAX_NEW_TOKENS = 100

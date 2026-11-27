@@ -3,7 +3,7 @@ Per-model training summary for the reweight / poolmatched runs.
 
 For each run it reads the top-level trainer_state.json and reports where
 training stopped and which checkpoint was kept, next to the eval numbers
-already written by eval_length_correlation.py:
+already written by src/rlhf_bias/scoring.py:
 
   stopping_step         trainer_state["global_step"] (last optimizer step run)
   best_checkpoint_step  step of trainer_state["best_model_checkpoint"]
@@ -13,7 +13,7 @@ already written by eval_length_correlation.py:
   accuracy, r_pooled    from the length-correlation results file
 
 Run from the repo root:
-    python -m experiments.decomposition.summarize_retrain \
+    python -m scripts.train.summarize_retrain \
         --results-dir results --out results/retrain_summary.json
 """
 import argparse

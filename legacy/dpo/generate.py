@@ -14,7 +14,7 @@ cross-scores each generation (prompt+completion) under each RM (quality proxy).
 Writes results/phase4/gen_{label}.json.
 
 Run:
-  python -m experiments.dpo.generate --policy-dir results/dpo_raw_seed42 --label raw_seed42 \
+  python -m legacy.dpo.generate --policy-dir results/dpo_raw_seed42 --label raw_seed42 \
       --raw-rm results/reward_model_mixed_seed42 --reweight-rm results/reward_model_reweight_seed0
 """
 import argparse
@@ -29,7 +29,7 @@ from transformers import (
     AutoTokenizer,
 )
 
-from src.data_utils import load_hh_rlhf_eval_subset
+from rlhf_bias.data import load_hh_rlhf_eval_subset
 
 EVAL_N = 1000
 EVAL_SEED = 42

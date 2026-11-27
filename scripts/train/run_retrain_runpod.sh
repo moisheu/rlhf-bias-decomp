@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Train three DistilBERT reward models on the helpful-only pool (training seeds
-# 42, 0, 1) on a GPU pod and run the pooled length-correlation eval on each.
-# Every run uses the same fixed pool, load_hh_rlhf_helpful(n=30000, seed=42),
-# and the same settings as the other src.train_reward_model data modes; only
-# the training seed differs.
+# Train six DistilBERT reward models on a GPU pod and run the pooled
+# length-correlation eval on each:
+#   reweight    x seeds 42/0/1   (per-pair importance weights)
+#   poolmatched x seeds 42/0/1   (no weights, standard logistic loss)
+# Every run uses the same fixed seed-42 mixed pool and the same
+# hyperparameters (see train_pooled_arm.py).
 #
 # The code is expected to be already unpacked on the pod (no git needed).
 # This script makes no git calls and never stops the pod.
@@ -11,45 +12,40 @@
 # A run whose output directory already holds final weights is skipped, so the
 # script can be re-run after an interruption. An unfinished output directory is
 # deleted only if it contains no weight files at all; if it holds intermediate
-# checkpoint weights it is renamed aside instead, never deleted. A run that
-# fails is tried once more in a second pass, and not again after that.
+# checkpoint weights it is renamed aside instead, never deleted.
 #
-# Up to MAX_PARALLEL runs (default 2) train at the same time on the one GPU,
+# Up to MAX_PARALLEL runs (default 3) train at the same time on the one GPU,
 # each as its own process with its own log file. Nothing about how a single
 # model trains depends on how many run side by side. The limit is re-read from
-# results/helpful_logs/max_parallel before each launch, so it can be changed
+# results/retrain_logs/max_parallel before each launch, so it can be lowered
 # while the script is running.
 #
 # Usage (inside tmux, from the unpacked repo root):
-#   bash experiments/decomposition/run_helpful_runpod.sh
+#   bash scripts/train/run_retrain_runpod.sh
 #
 # Optional:
-#   MAX_PARALLEL=N  only used to seed results/helpful_logs/max_parallel
-#   CODE_COMMIT=sha recorded in run_args.json (default: contents of .code_commit)
-#   HF_TOKEN=...    only needed if anonymous Hub downloads are refused
-#   REPO_DIR=...    default: the repo this script lives in
-#   VENV=...        default: $HOME/.venvs/rlhf-bias
+#   MAX_PARALLEL=N only used to seed results/retrain_logs/max_parallel
+#   HF_TOKEN=...   only needed if anonymous Hub downloads are refused
+#   REPO_DIR=...   default: the repo this script lives in
+#   VENV=...       default: $HOME/.venvs/rlhf-bias
 set -eu
 
 REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 VENV="${VENV:-$HOME/.venvs/rlhf-bias}"
-LOG_DIR=results/helpful_logs
-EVAL_OUT=results/helpful_length_corr.json
-HASH_OUT=results/helpful_sha256.txt
+LOG_DIR=results/retrain_logs
+EVAL_OUT=results/retrain_length_corr.json
+HASH_OUT=results/retrain_sha256.txt
 
 cd "$REPO_DIR"
+# The rlhf_bias package lives in src/.
+export PYTHONPATH="$REPO_DIR/src${PYTHONPATH:+:$PYTHONPATH}"
 mkdir -p "$LOG_DIR"
 # Mirror everything this script prints into a persistent log.
 exec > >(tee -a "$LOG_DIR/runner.log") 2>&1
 
 ts() { date '+%Y-%m-%d %H:%M:%S'; }
 
-if [ -z "${CODE_COMMIT:-}" ] && [ -f .code_commit ]; then
-  CODE_COMMIT="$(tr -d '[:space:]' < .code_commit)"
-fi
-export CODE_COMMIT="${CODE_COMMIT:-}"
-
-echo "===== [1/6] Start $(ts) in $REPO_DIR (code commit: ${CODE_COMMIT:-unknown}) ====="
+echo "===== [1/6] Start $(ts) in $REPO_DIR ====="
 df -h "$REPO_DIR" | tail -1
 
 echo "===== [2/6] Environment setup ====="
@@ -84,7 +80,6 @@ sys.exit(1 if bad else 0)
 "
 {
   echo "date: $(ts)"
-  echo "code commit: ${CODE_COMMIT:-unknown}"
   python3 --version
   python3 -c "
 import torch, transformers, trl, datasets, accelerate, scipy, numpy
@@ -93,16 +88,18 @@ print('gpu', torch.cuda.get_device_name(0))
 for m in (transformers, trl, datasets, accelerate, scipy, numpy):
     print(m.__name__, m.__version__)
 "
-  echo "--- sha256 of code ---"
+  echo "--- sha256 of code and inputs ---"
   sha256sum \
-    src/train_reward_model.py \
-    src/data_utils.py \
-    experiments/decomposition/eval_length_correlation.py \
-    experiments/decomposition/run_helpful_runpod.sh
+    scripts/train/train_pooled_arm.py \
+    src/rlhf_bias/weighted_trainer.py \
+    src/rlhf_bias/scoring.py \
+    scripts/train/run_retrain_runpod.sh \
+    src/rlhf_bias/data.py \
+    results/reweight_weights_seed42pool.json
 } > "$LOG_DIR/environment.txt"
 cat "$LOG_DIR/environment.txt"
 
-echo "===== [3/6] Hub access + pool check ====="
+echo "===== [3/6] Hub access + data sanity check ====="
 if [ -n "${HF_TOKEN:-}" ]; then
   python3 -c "
 import os
@@ -113,31 +110,30 @@ print('HF token accepted')
 else
   echo "HF_TOKEN not set -- using anonymous Hub access (public dataset and model)."
 fi
-# Row counts and column names only; no dataset text is printed. Abort unless
-# the 30k pool has 30,000 rows and rows from every helpful subset.
+# Row count and column names only; no dataset text is printed.
 python3 -c "
-import sys
-from src.data_utils import hh_rlhf_helpful_subset_counts, load_hh_rlhf_helpful
-ds = load_hh_rlhf_helpful(n=30000, seed=42)
-assert len(ds) == 30000, f'expected 30000 rows, got {len(ds)}'
+from rlhf_bias.data import load_hh_rlhf_mixed
+ds = load_hh_rlhf_mixed(n=100, seed=42)
+assert len(ds) == 100, f'expected 100 rows, got {len(ds)}'
 assert ds.column_names == ['chosen', 'rejected'], ds.column_names
-counts = hh_rlhf_helpful_subset_counts(n=30000, seed=42)
-print('helpful pool rows per subset:', counts, '| total', sum(counts.values()))
-if sum(counts.values()) != 30000 or min(counts.values()) == 0:
-    print('POOL CHECK FAILED: a subset is missing or the total is not 30000')
-    sys.exit(1)
-print('pool check OK')
+print('pool load OK:', len(ds), ds.column_names)
 "
 # Fill the Hub caches once, before several runs start side by side.
 python3 -c "
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
-from src.data_utils import load_hh_rlhf_eval_subset
+from rlhf_bias.data import load_hh_rlhf_eval_subset
 AutoTokenizer.from_pretrained('distilbert-base-uncased')
 AutoModelForSequenceClassification.from_pretrained('distilbert-base-uncased', num_labels=1)
 print('eval set load OK:', len(load_hh_rlhf_eval_subset(n=1000, split='test', seed=42)))
 "
 
-echo "===== [4/6] Scheduler setup ====="
+echo "===== [4/6] Inputs ====="
+if [ ! -f results/reweight_weights_seed42pool.json ]; then
+  echo "MISSING results/reweight_weights_seed42pool.json -- it ships with the code; not rebuilding. Abort." >&2
+  exit 1
+fi
+ls -la results/reweight_weights_seed42pool.json
+
 # Final weights: the run finished and saved its best model.
 has_final_weights() { [ -f "$1/model.safetensors" ] || [ -f "$1/pytorch_model.bin" ]; }
 # Any weight file anywhere under the directory (including checkpoint-N/).
@@ -153,14 +149,13 @@ sys.exit(0 if any(r.get('label') == '$1' for r in rows) else 1)
 }
 
 MAX_PARALLEL_FILE="$LOG_DIR/max_parallel"
-[ -f "$MAX_PARALLEL_FILE" ] || echo "${MAX_PARALLEL:-2}" > "$MAX_PARALLEL_FILE"
+[ -f "$MAX_PARALLEL_FILE" ] || echo "${MAX_PARALLEL:-3}" > "$MAX_PARALLEL_FILE"
 max_parallel() {
   local n
   n="$(tr -dc '0-9' < "$MAX_PARALLEL_FILE" 2>/dev/null || true)"
   if [ -z "$n" ] || [ "$n" -lt 1 ]; then n=1; fi
   echo "$n"
 }
-echo "limit: $(max_parallel) run(s) at a time"
 # The eval script rewrites one shared JSON, so evals take turns.
 rmdir "$EVAL_OUT.lock" 2>/dev/null || true
 with_eval_lock() {
@@ -173,8 +168,8 @@ with_eval_lock() {
 
 # Train one model (unless already finished), then evaluate it. Never exits non-zero.
 run_one() {
-  local SEED=$1
-  local tag="helpful_seed${SEED}"
+  local METHOD=$1 SEED=$2
+  local tag="${METHOD}_seed${SEED}"
   local outdir="results/reward_model_${tag}"
   local aside
 
@@ -192,14 +187,11 @@ run_one() {
       fi
     fi
     echo "[$(ts)] TRAIN start $tag"
-    if DATA_MODE=helpful TRAIN_SEED=$SEED python -u -m src.train_reward_model \
+    if TRAIN_BATCH=16 METHOD=$METHOD TRAIN_SEED=$SEED python -u -m scripts.train.train_pooled_arm \
         >> "$LOG_DIR/train_${tag}.log" 2>&1; then
       echo "[$(ts)] TRAIN done $tag"
     else
       echo "[$(ts)] TRAIN FAILED $tag -- see $LOG_DIR/train_${tag}.log"
-    fi
-    if grep -qiE "loss': '?nan" "$LOG_DIR/train_${tag}.log"; then
-      echo "[$(ts)] NAN LOSS $tag -- see $LOG_DIR/train_${tag}.log"
     fi
   fi
 
@@ -214,7 +206,7 @@ run_one() {
     echo "[$(ts)] SKIP eval $tag (already in $EVAL_OUT)"
     return 0
   fi
-  if with_eval_lock python -u -m experiments.decomposition.eval_length_correlation \
+  if with_eval_lock python -u -m rlhf_bias.scoring \
       --model-dir "$outdir" --label "$tag" --out "$EVAL_OUT" \
       > "$LOG_DIR/eval_${tag}.log" 2>&1; then
     echo "[$(ts)] EVAL done $tag: $(grep -F "[$tag]" "$LOG_DIR/eval_${tag}.log" | tail -n 1 || true)"
@@ -224,13 +216,17 @@ run_one() {
   return 0
 }
 
-SEEDS=(42 0 1)
+ARMS=(
+  "poolmatched 42" "reweight 42" "poolmatched 0"
+  "reweight 0" "poolmatched 1" "reweight 1"
+)
 
-# Launch every unfinished run in SEEDS order, at most max_parallel at a time.
+# Launch every unfinished run in ARMS order, at most max_parallel at a time.
 run_pass() {
-  local seed tag pids=()
-  for seed in "${SEEDS[@]}"; do
-    tag="helpful_seed${seed}"
+  local arm tag pids=()
+  for arm in "${ARMS[@]}"; do
+    set -- $arm
+    tag="${1}_seed${2}"
     if has_final_weights "results/reward_model_${tag}" && has_eval "$tag"; then
       echo "[$(ts)] SKIP $tag (trained and evaluated)"
       continue
@@ -239,7 +235,7 @@ run_pass() {
       sleep 5
     done
     echo "[$(ts)] LAUNCH $tag (limit $(max_parallel) at a time)"
-    run_one "$seed" &
+    run_one "$1" "$2" &
     pids+=($!)
     sleep 10
   done
@@ -248,14 +244,15 @@ run_pass() {
   fi
 }
 
-echo "===== [5/6] Train + eval (up to $(max_parallel) runs at a time) ====="
+echo "===== [5/6] Train + eval (TRAIN_BATCH=16, up to $(max_parallel) runs at a time) ====="
 run_pass
 
-# One more pass for anything that did not finish, at whatever limit the file
-# holds by then. A run that fails in this pass too is left for a person.
+# One more pass for anything that did not finish (for example after an
+# out-of-memory failure), at whatever limit the file holds by then.
 n_missing=0
-for seed in "${SEEDS[@]}"; do
-  has_final_weights "results/reward_model_helpful_seed${seed}" || n_missing=$((n_missing + 1))
+for arm in "${ARMS[@]}"; do
+  set -- $arm
+  has_final_weights "results/reward_model_${1}_seed${2}" || n_missing=$((n_missing + 1))
 done
 if [ "$n_missing" -gt 0 ]; then
   echo "[$(ts)] $n_missing run(s) without final weights -- second pass (limit $(max_parallel))"
@@ -265,24 +262,26 @@ fi
 echo "===== [6/6] Summary + checkpoint hashes ====="
 python3 - << 'PY'
 import json, os
-path = "results/helpful_length_corr.json"
+path = "results/retrain_length_corr.json"
 rows = {r["label"]: r for r in json.load(open(path))} if os.path.exists(path) else {}
 print(f"{'label':22}{'accuracy':>10}{'r_pooled':>10}")
 n_ok = 0
-for seed in (42, 0, 1):
-    tag = f"helpful_seed{seed}"
-    r = rows.get(tag)
-    if r is None:
-        print(f"{tag:22}{'MISSING':>10}")
-    else:
-        n_ok += 1
-        print(f"{tag:22}{r['accuracy']:10.4f}{r['r_pooled']:10.4f}")
-print(f"{n_ok}/3 models evaluated")
+for method in ("poolmatched", "reweight"):
+    for seed in (42, 0, 1):
+        tag = f"{method}_seed{seed}"
+        r = rows.get(tag)
+        if r is None:
+            print(f"{tag:22}{'MISSING':>10}")
+        else:
+            n_ok += 1
+            print(f"{tag:22}{r['accuracy']:10.4f}{r['r_pooled']:10.4f}")
+print(f"{n_ok}/6 models evaluated")
 PY
 
 : > "$HASH_OUT"
-for seed in "${SEEDS[@]}"; do
-  f="results/reward_model_helpful_seed${seed}/model.safetensors"
+for arm in "${ARMS[@]}"; do
+  set -- $arm
+  f="results/reward_model_${1}_seed${2}/model.safetensors"
   if [ -f "$f" ]; then
     sha256sum "$f" >> "$HASH_OUT"
   fi

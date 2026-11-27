@@ -12,7 +12,7 @@ exits 2 so the orchestrator can retry ONCE at half LR; a second instability
 means stop (do not tune) per the spec.
 
 Run:
-  LABELER=raw TRAIN_SEED=42 python -m experiments.dpo.train_dpo
+  LABELER=raw TRAIN_SEED=42 python -m legacy.dpo.train_dpo
 Env: LABELER in {raw,human,reweight,corr}; TRAIN_SEED; DPO_LR (default 5e-6);
      FORCE_CPU=1; DPO_MAX_STEPS (smoke tests).
 """

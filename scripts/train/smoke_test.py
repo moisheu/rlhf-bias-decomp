@@ -1,5 +1,5 @@
 """
-Debug-batch smoke test (spec Day-2 mandatory check + failure-mode guard #1).
+Debug-batch smoke test (docs/methods.md, section 5).
 
 Confirms, on a tiny slice with max_steps=2:
   - the `weight` column survives to compute_loss with shape (batch,)
@@ -7,7 +7,7 @@ Confirms, on a tiny slice with max_steps=2:
   - symmetric sigmoid loss runs and is finite,
   - the unweighted path (no weight column) also runs.
 
-Run: FORCE_CPU=1 python -m experiments.decomposition.smoke_test
+Run: FORCE_CPU=1 python -m scripts.train.smoke_test
 """
 import os
 
@@ -15,8 +15,8 @@ import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 from trl import RewardConfig
 
-from src.data_utils import load_hh_rlhf_mixed, load_hh_rlhf_eval_subset
-from experiments.decomposition.weighted_trainer import (
+from rlhf_bias.data import load_hh_rlhf_mixed, load_hh_rlhf_eval_subset
+from rlhf_bias.weighted_trainer import (
     Phase3RewardTrainer,
     DataCollatorForWeightedPreference,
 )

@@ -17,12 +17,12 @@ Writes:
   results/phase4/dpo_pairs.json    list[dict] {prompt, human_chosen, human_rejected}
                                    (completions only; human_* are the original labels)
 
-Run: python -m experiments.dpo.build_phase4_data
+Run: python -m legacy.dpo.build_phase4_data
 """
 import json
 import os
 
-from src.data_utils import load_hh_rlhf_mixed
+from rlhf_bias.data import load_hh_rlhf_mixed
 
 POOL_SEED = 42
 N_POOL = 30000

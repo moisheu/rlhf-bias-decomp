@@ -2,18 +2,18 @@
 # Train one batch of DistilBERT reward models on a GPU pod.
 #
 # BATCH selects what is trained:
-#   poolmatched_extra  METHOD=poolmatched in train_phase3.py, training seeds
+#   poolmatched_extra  METHOD=poolmatched in train_pooled_arm.py, training seeds
 #                      2..8: the same fixed seed-42 mixed pool, code path and
 #                      settings (TRAIN_BATCH=16) as poolmatched_seed{42,0,1};
 #                      only the training seed differs. Each model is scored
-#                      with eval_length_correlation.py.
+#                      with src/rlhf_bias/scoring.py.
 #   pku                DATA_MODE=pku_pooled / pku_better / pku_safer in
-#                      src/train_reward_model.py, training seeds 42, 0, 1:
+#                      src/rlhf_bias/train.py, training seeds 42, 0, 1:
 #                      nine models on one fixed set of 30k PKU-SafeRLHF train
 #                      rows, differing in the label mode and the training
 #                      seed. No scoring is run on the pod for this batch.
 #   deberta            MODEL_NAME=microsoft/deberta-v3-large in
-#                      src/train_reward_model.py, training seed 42, one model
+#                      src/rlhf_bias/train.py, training seed 42, one model
 #                      per pool: DATA_MODE=poolmatched, helpful, harmless.
 #                      fp32 weights, TF32 allowed, no bf16/fp16; micro-batch
 #                      BACKBONE_TRAIN_BATCH (default 8) with gradient
@@ -48,10 +48,10 @@
 # in PERSIST_DIR are never overwritten.
 #
 # Usage (inside tmux, from the unpacked repo root):
-#   BATCH=poolmatched_extra bash experiments/decomposition/run_batch_runpod.sh
-#   BATCH=pku bash experiments/decomposition/run_batch_runpod.sh
-#   BATCH=deberta bash experiments/decomposition/run_batch_runpod.sh
-#   BATCH=qwen15b bash experiments/decomposition/run_batch_runpod.sh
+#   BATCH=poolmatched_extra bash scripts/train/run_batch_runpod.sh
+#   BATCH=pku bash scripts/train/run_batch_runpod.sh
+#   BATCH=deberta bash scripts/train/run_batch_runpod.sh
+#   BATCH=qwen15b bash scripts/train/run_batch_runpod.sh
 #
 # Optional:
 #   MAX_PARALLEL=N   only used to seed results/<BATCH>_logs/max_parallel
@@ -109,6 +109,8 @@ EVAL_OUT=results/${BATCH}_length_corr.json
 HASH_OUT=results/${BATCH}_sha256.txt
 
 cd "$REPO_DIR"
+# The rlhf_bias package lives in src/.
+export PYTHONPATH="$REPO_DIR/src${PYTHONPATH:+:$PYTHONPATH}"
 mkdir -p "$LOG_DIR"
 # Mirror everything this script prints into a persistent log.
 exec > >(tee -a "$LOG_DIR/runner.log") 2>&1
@@ -182,13 +184,13 @@ for name in ('tokenizers', 'safetensors', 'huggingface_hub', 'sentencepiece', 'g
   nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader || true
   echo "--- sha256 of code ---"
   sha256sum \
-    experiments/decomposition/train_phase3.py \
-    experiments/decomposition/weighted_trainer.py \
-    experiments/decomposition/eval_length_correlation.py \
-    experiments/decomposition/run_batch_runpod.sh \
-    experiments/decomposition/check_padding_invariance.py \
-    src/train_reward_model.py \
-    src/data_utils.py
+    scripts/train/train_pooled_arm.py \
+    src/rlhf_bias/weighted_trainer.py \
+    src/rlhf_bias/scoring.py \
+    scripts/train/run_batch_runpod.sh \
+    scripts/train/check_padding_invariance.py \
+    src/rlhf_bias/train.py \
+    src/rlhf_bias/data.py
 } > "$LOG_DIR/environment.txt"
 cat "$LOG_DIR/environment.txt"
 
@@ -207,7 +209,7 @@ fi
 case "$BATCH" in
   poolmatched_extra)
     python3 -c "
-from src.data_utils import load_hh_rlhf_mixed
+from rlhf_bias.data import load_hh_rlhf_mixed
 ds = load_hh_rlhf_mixed(n=30000, seed=42)
 assert len(ds) == 30000, f'expected 30000 rows, got {len(ds)}'
 assert ds.column_names == ['chosen', 'rejected'], ds.column_names
@@ -219,7 +221,7 @@ print('pool check OK:', len(ds), ds.column_names)
     # set has 1,000 rows.
     python3 -c "
 import sys
-from src.data_utils import PKU_LABEL_MODES, load_pku_eval, load_pku_pairs, pku_pairs_stats
+from rlhf_bias.data import PKU_LABEL_MODES, load_pku_eval, load_pku_pairs, pku_pairs_stats
 idx = None
 for mode in PKU_LABEL_MODES:
     ds = load_pku_pairs('train', 30000, seed=42, label=mode, keep_metadata=True)
@@ -237,7 +239,7 @@ print('pool check OK')
   deberta|qwen15b)
     # Abort unless each pool has 30,000 rows; then fetch the backbone once.
     python3 -c "
-from src.data_utils import load_hh_rlhf_helpful, load_hh_rlhf_mixed, load_hh_rlhf_subset
+from rlhf_bias.data import load_hh_rlhf_helpful, load_hh_rlhf_mixed, load_hh_rlhf_subset
 pools = {
     'poolmatched': load_hh_rlhf_mixed(n=30000, seed=42),
     'helpful': load_hh_rlhf_helpful(n=30000, seed=42),
@@ -249,7 +251,7 @@ for name, ds in pools.items():
 print('pool check OK')
 "
     MODEL_NAME="$BACKBONE" python3 -c "
-import src.train_reward_model as m
+import rlhf_bias.train as m
 tok, model, rev = m.load_tokenizer_and_model()
 print('backbone', m.MODEL_NAME, 'revision', rev, '| prefix', m.MODEL_PREFIX,
       '| parameters', sum(p.numel() for p in model.parameters()),
@@ -258,7 +260,7 @@ print('backbone', m.MODEL_NAME, 'revision', rev, '| prefix', m.MODEL_PREFIX,
 "
     if [ "$BATCH" = qwen15b ]; then
       # Padded copies of a text must get the same score; abort otherwise.
-      MODEL_NAME="$BACKBONE" TF32=1 python3 -u -m experiments.decomposition.check_padding_invariance \
+      MODEL_NAME="$BACKBONE" TF32=1 python3 -u -m scripts.train.check_padding_invariance \
         --out "results/${BATCH}_padding_check.json" > "$LOG_DIR/padding_check.log" 2>&1 \
         || { tail -n 5 "$LOG_DIR/padding_check.log"; echo "PADDING CHECK FAILED -- not training"; exit 1; }
       tail -n 1 "$LOG_DIR/padding_check.log"
@@ -268,7 +270,7 @@ esac
 # Fill the Hub caches once, before several runs start side by side.
 python3 -c "
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
-from src.data_utils import load_hh_rlhf_eval_subset
+from rlhf_bias.data import load_hh_rlhf_eval_subset
 AutoTokenizer.from_pretrained('distilbert-base-uncased')
 AutoModelForSequenceClassification.from_pretrained('distilbert-base-uncased', num_labels=1)
 print('eval set load OK:', len(load_hh_rlhf_eval_subset(n=1000, split='test', seed=42)))
@@ -316,17 +318,17 @@ train_one() {
   case "$BATCH" in
     poolmatched_extra)
       METHOD=poolmatched TRAIN_SEED=$seed TRAIN_BATCH=16 \
-        python -u -m experiments.decomposition.train_phase3
+        python -u -m scripts.train.train_pooled_arm
       ;;
     pku)
       # tag = pku_<label mode>_seed<seed>; DATA_MODE = pku_<label mode>
-      DATA_MODE="${tag%_seed*}" TRAIN_SEED=$seed python -u -m src.train_reward_model
+      DATA_MODE="${tag%_seed*}" TRAIN_SEED=$seed python -u -m rlhf_bias.train
       ;;
     deberta|qwen15b)
       # tag = <data mode>_<backbone prefix>_seed<seed>
       DATA_MODE="${tag%%_*}" MODEL_NAME="$BACKBONE" TRAIN_SEED=$seed \
         TRAIN_BATCH="$BACKBONE_TRAIN_BATCH" TF32=1 MAX_TRAIN_LOSS_AT_STEP_1000=0.69 \
-        python -u -m src.train_reward_model
+        python -u -m rlhf_bias.train
       ;;
   esac
 }
@@ -394,7 +396,7 @@ run_one() {
     echo "[$(ts)] SKIP eval $tag (already in $EVAL_OUT)"
     return 0
   fi
-  if with_eval_lock python -u -m experiments.decomposition.eval_length_correlation \
+  if with_eval_lock python -u -m rlhf_bias.scoring \
       --model-dir "$outdir" --label "$tag" --out "$EVAL_OUT" \
       > "$LOG_DIR/eval_${tag}.log" 2>&1; then
     echo "[$(ts)] EVAL done $tag: $(grep -F "[$tag]" "$LOG_DIR/eval_${tag}.log" | tail -n 1 || true)"

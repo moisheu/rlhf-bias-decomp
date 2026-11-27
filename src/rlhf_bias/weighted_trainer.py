@@ -1,11 +1,11 @@
 """
-Phase 3 reward-model trainer: symmetric (sigmoid) loss and/or per-example
+Reward-model trainer for the pooled arms: symmetric (sigmoid) loss and/or per-example
 importance weights, adapted to the ACTUAL trl 1.5.0 RewardTrainer API.
 
 Version-specific facts this depends on (verified against the installed
 trl/trainer/reward_trainer.py, 1.5.0):
   - The dataset is tokenized to `chosen_ids` / `rejected_ids` (NOT the
-    `input_ids_chosen` names in older TRL / the spec draft).
+    `input_ids_chosen` names in older TRL).
   - `DataCollatorForPreference` stacks chosen then rejected into a SINGLE
     `input_ids` batch of 2*B rows; the model is called once and the logits
     are split with `torch.chunk(..., 2)`.
@@ -50,7 +50,7 @@ class Phase3RewardTrainer(RewardTrainer):
     Pass `symmetric=True` for Method 2 (sigmoid loss). A `weight` column in the
     train dataset (Method 1) is consumed automatically. `remove_unused_columns`
     MUST be False in the config or the weight column is stripped before the
-    collator (spec failure-mode guard #1).
+    collator (docs/methods.md, section 5).
     """
 
     def __init__(self, *args, symmetric: bool = False, **kwargs):
