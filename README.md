@@ -38,8 +38,8 @@ All of these numbers are checked by `scripts/verify_paper_numbers.py`, and the f
 
 ## Quickstart
 
-You can regenerate the figures and tables, and recheck every number the paper reports, from
-the files in `results/`. A laptop CPU is enough and you don't need any checkpoints.
+The figures, the tables and every number the paper reports can be regenerated from the files
+in `results/`. A laptop CPU is enough and no checkpoints are needed.
 
 ```bash
 git clone https://github.com/moisheu/rlhf-bias-decomp.git
@@ -50,8 +50,8 @@ pip install -r requirements.txt
 bash scripts/reproduce_paper.sh
 ```
 
-It takes about 10 seconds on a laptop. The first run is slower while matplotlib builds its
-font cache. When it finishes you should see something like this:
+The script takes about 10 seconds on a laptop. The first run is slower while matplotlib
+builds its font cache. It ends with these two lines:
 
 ```
 335 rows: 329 OK, 0 MISMATCH, 4 EXTERNAL, 2 UNCHECKED. 20 cross-checks, 0 failed.
@@ -59,7 +59,7 @@ Regenerated files are identical to the committed ones.
 ```
 
 The committed results were made with Python 3.11.8 and the versions pinned in
-`requirements.txt`. If your versions differ, the numbers will still check out, but the PDF
+`requirements.txt`. With other versions the numbers still pass the check, but the PDF
 figures may not match byte for byte.
 
 ## Repository map
@@ -82,12 +82,12 @@ docs/               methods notes and the training guide
 legacy/             earlier work that the analysis does not use
 ```
 
-[results/README.md](results/README.md) goes through the results files one at a time.
+[results/README.md](results/README.md) describes each results file.
 
 ## Pipeline
 
-Run everything from the repository root. The entry points are Python modules and the
-`rlhf_bias` package lives in `src/`, so put that on the path first:
+All commands are run from the repository root. The entry points are Python modules and the
+`rlhf_bias` package is in `src/`, so that folder has to be on the Python path:
 
 ```bash
 export PYTHONPATH="$PWD/src"
@@ -138,8 +138,8 @@ python -m scripts.train.train_judge poolmatched_seed42
 ```
 
 [docs/training.md](docs/training.md) has the command for each of the 37 judges, along with
-its pool, device, training time, best step and stopping step. If you only want to see the
-training code run, there's a smoke test that trains a tiny model on synthetic pairs in a few
+its pool, device, training time, best step and stopping step. To see the training code run
+without a GPU, there is a smoke test that trains a tiny model on synthetic pairs in a few
 seconds on CPU:
 
 ```bash
@@ -160,7 +160,7 @@ python -m scripts.analysis.pku_conflict                # the PKU-SafeRLHF judges
 
 ### 5. Analysis
 
-These only read the per-pair score files. They don't score anything.
+These read the per-pair score files and do not score anything.
 
 ```bash
 python -m scripts.analysis.group_conflict     # conflicts, vote reference, own-rule test, seeds, larger backbones
@@ -169,8 +169,8 @@ python -m scripts.analysis.pku_agreement      # exploratory agreement between th
 bash scripts/reproduce_paper.sh               # figures, tables, and the check of every number
 ```
 
-One catch: `group_conflict` also looks up each run's best step in its checkpoint folder, so
-a full rerun needs the checkpoints. The refusal labels were made with
+Note that `group_conflict` also reads each run's best step from its checkpoint folder, so a
+full rerun needs the checkpoints. The refusal labels were made with
 `scripts/analysis/refusal_labels.py` and are committed as `results/refusal_labels.csv`.
 
 ## Where each figure, table and number comes from
@@ -194,9 +194,9 @@ a full rerun needs the checkpoints. The refusal labels were made with
 Where it can, `verify_paper_numbers.py` recomputes a number from the per-pair files instead
 of reading it back from the analysis outputs. That covers Table 1, the conflict shares, the
 vote reference, the seed-dependence statistics, the PKU-SafeRLHF shares, the refusal counts
-and the reweighting figures. It then compares each one with what's stored. The exceptions are
-the bootstrap intervals and the regression coefficients, which it reads from the analysis
-outputs. It exits with status 1 if anything doesn't match.
+and the reweighting figures. It then compares each one with the stored value. The exceptions
+are the bootstrap intervals and the regression coefficients, which it reads from the analysis
+outputs. It exits with status 1 if any value does not match.
 
 ## Compute
 
@@ -212,11 +212,12 @@ analysis itself runs on a laptop.
 
 ## Preregistration
 
-The paper reports 15 predictions that were fixed before each analysis ran, along with how
-each one turned out. Here is what this repository can back up, and what it can't.
+The paper reports 15 predictions that were fixed before each analysis ran, together with the
+outcome of each. This section describes what the repository can and cannot show about that.
 
-- The predictions, their thresholds and their lock dates were written down outside this
-  repository. They aren't in its history, so the repository can't show when they were written.
+- The predictions, their thresholds and their lock dates were recorded outside this
+  repository. They are not in its history, so the repository cannot show when they were
+  written.
 - What the history does show is the order of code and results. For each analysis, the code
   that fixes the decision rule was committed before the results it produced:
 
@@ -249,18 +250,18 @@ These are the licenses stated on each card on the Hugging Face Hub, as read on 2
 | [OpenAssistant/reward-model-deberta-v3-large-v2](https://huggingface.co/OpenAssistant/reward-model-deberta-v3-large-v2) | the public judge, scored only | MIT |
 
 Both dataset cards warn that the data include offensive or harmful content, and the
-PKU-SafeRLHF card says the data are meant for research.
+PKU-SafeRLHF card states that the data are intended for research purposes.
 
-There's no prompt or response text from either dataset in this repository. The results files
-hold row indices, subset names, token counts, labels and scores. One thing to be aware of:
+This repository contains no prompt or response text from either dataset. The results files
+hold row indices, subset names, token counts, labels and scores. Note that
 `results/pku_scores.csv` includes the two labels of each PKU-SafeRLHF eval pair, and those
 come from that dataset.
 
 ## Earlier work
 
-[legacy/](legacy/README.md) has work that the analysis above doesn't use: downstream DPO
-experiments on GPT-2, an earlier set of correction arms, two earlier figures, and summaries of
-two probes. It's kept as a record and isn't maintained.
+[legacy/](legacy/README.md) contains work that the analysis above does not use: downstream
+DPO experiments on GPT-2, an earlier set of correction arms, two earlier figures, and
+summaries of two probes. It is kept as a record and is not maintained.
 
 ## License
 

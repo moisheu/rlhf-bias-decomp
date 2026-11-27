@@ -1,7 +1,7 @@
 # legacy
 
-This is earlier work that the main analysis doesn't use. It's kept as a record and isn't
-maintained.
+This folder contains earlier work that the main analysis does not use. It is kept as a record
+and is not maintained.
 
 | Folder | Contents |
 | --- | --- |
@@ -11,11 +11,11 @@ maintained.
 | `results/` | Summaries of a framing probe and of a position-bias probe on SHP. |
 | `notebooks/` | Exploration and Colab runner notebooks, stored without outputs. |
 
-If you want to run any of it, a few things to know:
+Some notes for anyone who wants to run this code:
 
-- The Python modules import the current package (`rlhf_bias`) and they compile, but they
-  haven't been rerun since the files moved here.
-- The shell scripts and notebooks still point at the earlier layout (`experiments/`, `src/`)
-  and at earlier branch names. They won't run as they are.
-- The DPO scripts read and write under `results/phase4/`. That folder isn't tracked, but
+- The Python modules import the current package (`rlhf_bias`) and they compile, but they have
+  not been rerun since the files were moved here.
+- The shell scripts and notebooks still refer to the earlier layout (`experiments/`, `src/`)
+  and to earlier branch names. They will not run without changes.
+- The DPO scripts read and write under `results/phase4/`. That folder is not tracked, but
   `dpo/build_phase4_data.py` rebuilds its inputs from HH-RLHF.

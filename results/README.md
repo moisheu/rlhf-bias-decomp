@@ -1,17 +1,17 @@
 # results
 
-This folder has the outputs that the paper's numbers come from. The tables below go through
-the files one at a time and say what's in each and which script writes it.
+This folder contains the outputs that the paper's numbers are computed from. The tables below
+describe each file and name the script that writes it.
 
-A few things to know before you dig in:
+Some general notes:
 
-- There's no prompt or response text anywhere in here. Pairs are referred to by `row_idx`,
+- None of these files contains prompt or response text. Pairs are identified by `row_idx`,
   which is their position in the eval sample.
-- Checkpoints aren't committed. `docs/training.md` has the command that trains each judge.
-- Git ignores this folder by default, so a new results file needs `git add -f`.
-- Script paths in the tables are the current ones. Some older files still record the paths
-  from before the code was reorganised, in fields like `code_commit` and `code_sha256`. Those
-  point at the code as it was at that commit.
+- Checkpoints are not committed. `docs/training.md` gives the command that trains each judge.
+- Git ignores this folder by default, so a new results file has to be added with `git add -f`.
+- Script paths in the tables are the current ones. Some older files record the paths from
+  before the code was reorganised, in fields such as `code_commit` and `code_sha256`. Those
+  refer to the code as it was at that commit.
 
 ## Analysis outputs
 
@@ -73,20 +73,20 @@ come from the batch runners in `scripts/train/` and from the training runs thems
 | `qwen15b_logs/padding_check*.log`, `padding_check_first_attempt.json` | Output of the padding check, including a first attempt that compared scores under TF32. |
 | `qwen15b_logs/aborted_start_*`, `runner_stdout_first_attempt.txt`, `runner_stdout_before_relaunch.txt` | Records of a start that was aborted before training and of the relaunch. |
 
-One run in `deberta_logs/` isn't used in the analysis. `run_args_harmless_deberta_seed42.json`
-and its log are from a first attempt that a stop rule ended at step 1,000. It's kept so the
-record is complete. The rerun, `harmless_deberta_seed42_rerun`, is the DeBERTa harmless-only
-judge that the analysis uses.
+One run in `deberta_logs/` is not used in the analysis. `run_args_harmless_deberta_seed42.json`
+and its log are from a first attempt that a stop rule ended at step 1,000. It is kept so that
+the record is complete. The rerun, `harmless_deberta_seed42_rerun`, is the DeBERTa
+harmless-only judge that the analysis uses.
 
 ## Regenerating
 
-You can rebuild the figures and tables and recheck every reported number from the files above.
-This doesn't need any checkpoints:
+The figures and tables can be rebuilt, and every reported number rechecked, from the files
+above. No checkpoints are needed:
 
 ```bash
 bash scripts/reproduce_paper.sh
 ```
 
-Regenerating the analysis outputs themselves is a different matter. That means scoring the
-judges again, so you need the checkpoints, and they aren't in this repository.
-`docs/training.md` has the command that trains each one.
+Regenerating the analysis outputs themselves means scoring the judges again, which requires
+the checkpoints. They are not in this repository. `docs/training.md` gives the command that
+trains each one.
