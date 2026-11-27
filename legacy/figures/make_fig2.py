@@ -10,18 +10,18 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = REPO_ROOT / "results"
-FIGURES_DIR = REPO_ROOT / "figures"
+FIGURES_DIR = Path(__file__).resolve().parent
 
 BASELINE_PATH = RESULTS_DIR / "phase3_length_corr.json"
-ARMS_PATH = RESULTS_DIR / "phase3_arms_length_corr.json"
+ARMS_PATH = REPO_ROOT / "legacy" / "phase3_arms" / "results" / "phase3_arms_length_corr.json"
 
 SEEDS = ["42", "0", "1"]
 
 # Verification gate. Baseline (mixed-pool) per-seed values are pinned exactly
 # (3 decimals); the reweight arm mean is checked only approximately, since the
-# committed reconciliation (results/phase3_arms_reconciliation.txt) documents
+# committed reconciliation (legacy/phase3_arms/results/phase3_arms_reconciliation.txt) documents
 # small fp/RNG drift of about -0.02 relative to the earlier reported mean.
 EXPECTED_BASELINE = [0.349, 0.374, 0.294]
 EXPECTED_REWEIGHT_MEAN = 0.308

@@ -11,9 +11,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = REPO_ROOT / "results"
-FIGURES_DIR = REPO_ROOT / "figures"
+FIGURES_DIR = Path(__file__).resolve().parent
 
 UNTRAINED_PATH = RESULTS_DIR / "untrained_length_correlation.json"
 HARMLESS_PATH = RESULTS_DIR / "harmless_length_corr.json"
