@@ -1,18 +1,21 @@
 # results
 
-Every file committed in this folder, what it holds, and the script that writes it.
+This folder has the outputs that the paper's numbers come from. The tables below go through
+the files one at a time and say what's in each and which script writes it.
 
-No file here contains prompt or response text. Pairs are identified by `row_idx`, their index
-in the eval sample. Model checkpoints are not committed. The folder is ignored by default, so a
-new results file has to be added with `git add -f`.
+A few things to know before you dig in:
 
-Scripts are named by their current paths. Files written before the code was reorganised record
-the earlier paths inside them (`code_commit`, `code_sha256` and similar fields refer to the
-code as it was at that commit).
+- There's no prompt or response text anywhere in here. Pairs are referred to by `row_idx`,
+  which is their position in the eval sample.
+- Checkpoints aren't committed. `docs/training.md` has the command that trains each judge.
+- Git ignores this folder by default, so a new results file needs `git add -f`.
+- Script paths in the tables are the current ones. Some older files still record the paths
+  from before the code was reorganised, in fields like `code_commit` and `code_sha256`. Those
+  point at the code as it was at that commit.
 
 ## Analysis outputs
 
-These are the files the figures, tables and reported numbers are built from.
+The figures, the tables and the numbers in the text are all built from these files.
 
 | File | Contents | Written by |
 | --- | --- | --- |
@@ -53,9 +56,9 @@ These are the files the figures, tables and reported numbers are built from.
 
 ## Run logs
 
-One folder per training batch: `retrain_logs/`, `helpful_logs/`, `poolmatched_extra_logs/`,
-`pku_logs/`, `deberta_logs/`, `qwen15b_logs/`. All are written by the batch runners in
-`scripts/train/` and by the training runs themselves.
+Each training batch has its own folder: `retrain_logs/`, `helpful_logs/`,
+`poolmatched_extra_logs/`, `pku_logs/`, `deberta_logs/` and `qwen15b_logs/`. The files in them
+come from the batch runners in `scripts/train/` and from the training runs themselves.
 
 | File pattern | Contents |
 | --- | --- |
@@ -70,17 +73,20 @@ One folder per training batch: `retrain_logs/`, `helpful_logs/`, `poolmatched_ex
 | `qwen15b_logs/padding_check*.log`, `padding_check_first_attempt.json` | Output of the padding check, including a first attempt that compared scores under TF32. |
 | `qwen15b_logs/aborted_start_*`, `runner_stdout_first_attempt.txt`, `runner_stdout_before_relaunch.txt` | Records of a start that was aborted before training and of the relaunch. |
 
-`deberta_logs/run_args_harmless_deberta_seed42.json` and its log belong to a run that an early
-stop rule ended at step 1,000. That run is kept as a record and is not analysed. Its rerun,
-`harmless_deberta_seed42_rerun`, is the DeBERTa harmless-only judge.
+One run in `deberta_logs/` isn't used in the analysis. `run_args_harmless_deberta_seed42.json`
+and its log are from a first attempt that a stop rule ended at step 1,000. It's kept so the
+record is complete. The rerun, `harmless_deberta_seed42_rerun`, is the DeBERTa harmless-only
+judge that the analysis uses.
 
 ## Regenerating
+
+You can rebuild the figures and tables and recheck every reported number from the files above.
+This doesn't need any checkpoints:
 
 ```bash
 bash scripts/reproduce_paper.sh
 ```
 
-redraws the figures, rewrites the tables and checks every reported number from the analysis
-outputs above, without checkpoints. Rewriting the analysis outputs themselves needs the
-checkpoints, which are not in this repository. `docs/training.md` gives the command that
-trains each one.
+Regenerating the analysis outputs themselves is a different matter. That means scoring the
+judges again, so you need the checkpoints, and they aren't in this repository.
+`docs/training.md` has the command that trains each one.
