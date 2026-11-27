@@ -1,0 +1,84 @@
+===== [1/6] Start 2026-11-12 23:42:33 in /workspace/rlhf-bias-decomp (code commit: c4dd8f8a6c16a6b97383256842526931db3fed4c) =====
+mfs#eu-se-1.runpod.net:9421  700T  444T  256T  64% /workspace
+===== [2/6] Environment setup =====
+Python 3.12.3
+torch 2.8.0+cu128 | cuda: True | NVIDIA A40
+pinned-version check: transformers 5.9.0 (pinned 5.9.0) OK
+pinned-version check: trl 1.5.0 (pinned 1.5.0) OK
+pinned-version check: datasets 4.8.5 (pinned 4.8.5) OK
+pinned-version check: accelerate 1.13.0 (pinned 1.13.0) OK
+pinned-version check: scipy 1.17.1 (pinned 1.17.1) OK
+pinned-version check: numpy 2.4.6 (pinned 2.4.6) OK
+date: 2026-11-12 23:43:15
+code commit: c4dd8f8a6c16a6b97383256842526931db3fed4c
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A40
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+--- sha256 of code ---
+6e84f461b330c74a41227ab0c95a55e165510d208f42cc7bae553ffab98dd5d1  src/train_reward_model.py
+d5fe4f7fee309c6d8a91b30004a798e26f5e9b3e3ff165e639e81f0f4c3c3667  src/data_utils.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+a86955265369a3fb6244a4fe3f160e908941034f7cf42ab70de88f139c247787  experiments/decomposition/run_helpful_runpod.sh
+===== [3/6] Hub access + pool check =====
+HF_TOKEN not set -- using anonymous Hub access (public dataset and model).
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 13255 examples [00:00, 50124.51 examples/s]Generating train split: 19871 examples [00:00, 54068.40 examples/s]Generating train split: 33283 examples [00:00, 62052.52 examples/s]Generating train split: 43835 examples [00:00, 63546.51 examples/s]Generating train split: 43835 examples [00:00, 60629.34 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 2354 examples [00:00, 37247.96 examples/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 2771 examples [00:00, 18722.82 examples/s]Generating train split: 5579 examples [00:00, 16239.63 examples/s]Generating train split: 11149 examples [00:00, 23185.31 examples/s]Generating train split: 13877 examples [00:00, 23547.42 examples/s]Generating train split: 16718 examples [00:00, 23121.40 examples/s]Generating train split: 19567 examples [00:00, 23875.10 examples/s]Generating train split: 22007 examples [00:00, 23983.02 examples/s]Generating train split: 22007 examples [00:00, 22761.26 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 1137 examples [00:00, 15623.32 examples/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 5133 examples [00:00, 40412.67 examples/s]Generating train split: 10323 examples [00:00, 38431.65 examples/s]Generating train split: 15530 examples [00:00, 42406.38 examples/s]Generating train split: 20797 examples [00:00, 36308.56 examples/s]Generating train split: 25979 examples [00:00, 38277.87 examples/s]Generating train split: 31166 examples [00:00, 39923.71 examples/s]Generating train split: 36335 examples [00:00, 39354.33 examples/s]Generating train split: 41527 examples [00:01, 37107.01 examples/s]Generating train split: 46655 examples [00:01, 39133.59 examples/s]Generating train split: 51834 examples [00:01, 38925.82 examples/s]Generating train split: 52421 examples [00:01, 38801.71 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 2749 examples [00:00, 35892.39 examples/s]
+helpful pool rows per subset: {'helpful-base': 11068, 'helpful-online': 5521, 'helpful-rejection-sampled': 13411} | total 30000
+pool check OK
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 8626.35it/s]
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_transform.weight  | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_transform.bias    | UNEXPECTED | 
+vocab_projector.bias    | UNEXPECTED | 
+vocab_layer_norm.bias   | UNEXPECTED | 
+pre_classifier.bias     | MISSING    | 
+pre_classifier.weight   | MISSING    | 
+classifier.bias         | MISSING    | 
+classifier.weight       | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+Generating train split:   0%|          | 0/160800 [00:00<?, ? examples/s]Generating train split:   5%|▍         | 7672/160800 [00:00<00:02, 57570.11 examples/s]Generating train split:  10%|▉         | 15358/160800 [00:00<00:02, 66093.87 examples/s]Generating train split:  19%|█▉        | 30676/160800 [00:00<00:01, 70294.76 examples/s]Generating train split:  26%|██▋       | 42537/160800 [00:00<00:01, 71838.38 examples/s]Generating train split:  35%|███▍      | 55792/160800 [00:00<00:01, 66182.76 examples/s]Generating train split:  43%|████▎     | 69078/160800 [00:01<00:01, 59894.32 examples/s]Generating train split:  47%|████▋     | 75820/160800 [00:01<00:01, 59749.79 examples/s]Generating train split:  51%|█████▏    | 82424/160800 [00:01<00:01, 57485.08 examples/s]Generating train split:  55%|█████▌    | 89143/160800 [00:01<00:01, 47705.15 examples/s]Generating train split:  59%|█████▉    | 94721/160800 [00:01<00:01, 38144.51 examples/s]Generating train split:  62%|██████▏   | 100249/160800 [00:02<00:01, 31851.50 examples/s]Generating train split:  66%|██████▌   | 105939/160800 [00:02<00:02, 27268.41 examples/s]Generating train split:  71%|███████   | 113512/160800 [00:02<00:01, 24692.05 examples/s]Generating train split:  77%|███████▋  | 123909/160800 [00:02<00:01, 32383.70 examples/s]Generating train split:  84%|████████▎ | 134358/160800 [00:03<00:00, 36831.07 examples/s]Generating train split:  90%|████████▉ | 144714/160800 [00:03<00:00, 40314.97 examples/s]Generating train split:  93%|█████████▎| 149906/160800 [00:03<00:00, 40303.52 examples/s]Generating train split:  96%|█████████▋| 155034/160800 [00:03<00:00, 39491.24 examples/s]Generating train split: 100%|█████████▉| 160213/160800 [00:03<00:00, 35104.19 examples/s]Generating train split: 100%|██████████| 160800/160800 [00:03<00:00, 42350.07 examples/s]
+Generating test split:   0%|          | 0/8552 [00:00<?, ? examples/s]Generating test split:  55%|█████▍    | 4666/8552 [00:00<00:00, 38050.42 examples/s]Generating test split: 100%|██████████| 8552/8552 [00:00<00:00, 26910.16 examples/s]Generating test split: 100%|██████████| 8552/8552 [00:00<00:00, 28218.32 examples/s]
+eval set load OK: 1000
+===== [4/6] Scheduler setup =====
+limit: 2 run(s) at a time
+===== [5/6] Train + eval (up to 2 runs at a time) =====
+[2026-11-12 23:44:02] LAUNCH helpful_seed42 (limit 2 at a time)
+[2026-11-12 23:44:02] TRAIN start helpful_seed42
+[2026-11-12 23:44:12] LAUNCH helpful_seed0 (limit 2 at a time)
+[2026-11-12 23:44:12] TRAIN start helpful_seed0
+[2026-11-13 00:12:57] TRAIN done helpful_seed42
+[2026-11-13 00:13:20] EVAL done helpful_seed42: [helpful_seed42] n=937 (dropped 63)  acc=0.5806  margin=0.1819  r_pooled=0.5194  r_chosen=0.5078  r_rejected=0.5289  (r_pooled_seqlen=0.4785)
+[2026-11-13 00:13:23] LAUNCH helpful_seed1 (limit 2 at a time)
+[2026-11-13 00:13:23] TRAIN start helpful_seed1
+[2026-11-13 00:21:03] TRAIN done helpful_seed0
+[2026-11-13 00:21:28] EVAL done helpful_seed0: [helpful_seed0] n=937 (dropped 63)  acc=0.5848  margin=0.2142  r_pooled=0.4889  r_chosen=0.4739  r_rejected=0.5024  (r_pooled_seqlen=0.3681)
+[2026-11-13 00:24:28] TRAIN done helpful_seed1
+[2026-11-13 00:24:46] EVAL done helpful_seed1: [helpful_seed1] n=937 (dropped 63)  acc=0.5539  margin=0.1034  r_pooled=0.5366  r_chosen=0.5260  r_rejected=0.5455  (r_pooled_seqlen=0.4484)
+===== [6/6] Summary + checkpoint hashes =====
+label                   accuracy  r_pooled
+helpful_seed42            0.5806    0.5194
+helpful_seed0             0.5848    0.4889
+helpful_seed1             0.5539    0.5366
+3/3 models evaluated
+1fa98c0aeba2496d996ed74def419e2c4236cfd2348408f15c5f2bb940153aa3  results/reward_model_helpful_seed42/model.safetensors
+9f2553ea04189dc4215b64af7247ec8b2c4ea41aef29bc20dfff289655879a59  results/reward_model_helpful_seed0/model.safetensors
+35732c0be8b3d514bddd122c1ca99ba065c30669cf6446d2297081df65442452  results/reward_model_helpful_seed1/model.safetensors
+===== FINISHED 2026-11-13 00:24:48. The pod is still running; this script does not stop it. =====

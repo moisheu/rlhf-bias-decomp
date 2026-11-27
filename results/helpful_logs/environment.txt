@@ -1,0 +1,16 @@
+date: 2026-11-12 23:43:15
+code commit: c4dd8f8a6c16a6b97383256842526931db3fed4c
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A40
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+--- sha256 of code ---
+6e84f461b330c74a41227ab0c95a55e165510d208f42cc7bae553ffab98dd5d1  src/train_reward_model.py
+d5fe4f7fee309c6d8a91b30004a798e26f5e9b3e3ff165e639e81f0f4c3c3667  src/data_utils.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+a86955265369a3fb6244a4fe3f160e908941034f7cf42ab70de88f139c247787  experiments/decomposition/run_helpful_runpod.sh

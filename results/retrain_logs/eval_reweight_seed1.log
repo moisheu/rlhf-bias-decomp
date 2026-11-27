@@ -1,0 +1,20 @@
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 2212.58it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+{
+  "label": "reweight_seed1",
+  "model_dir": "results/reward_model_reweight_seed1",
+  "n_eval": 937,
+  "n_dropped_over_maxlen": 63,
+  "accuracy": 0.5944503735325507,
+  "margin": 0.22174124309560533,
+  "r_pooled": 0.2629797770477962,
+  "r_chosen": 0.2627664248981797,
+  "r_rejected": 0.25785126625874094,
+  "r_pooled_seqlen": 0.14571211783415644,
+  "mean_reward": -0.39432095093980607,
+  "std_reward": 1.4437361560430326
+}
+
+[reweight_seed1] n=937 (dropped 63)  acc=0.5945  margin=0.2217  r_pooled=0.2630  r_chosen=0.2628  r_rejected=0.2579  (r_pooled_seqlen=0.1457)
+Appended to results/retrain_length_corr.json

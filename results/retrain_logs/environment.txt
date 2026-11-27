@@ -1,0 +1,17 @@
+date: 2026-11-12 17:03:12
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A40
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+--- sha256 of code and inputs ---
+da67f7370740713fb256bb79e63c616546f085c53a84f1924c977ba4560725e2  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+0ff63189b7577e17b2857adef0c11e5510803162c68ac8f76d6b142ca556ffe7  experiments/decomposition/run_retrain_runpod.sh
+1659cd8b98c48eb5288430d68da7a32bafbd216c45c4984cee29b5a41c0e963d  src/data_utils.py
+2706f8909d4a62a76606698b690726c8a58644d4d67ff856f288d9c67516184f  results/reweight_weights_seed42pool.json

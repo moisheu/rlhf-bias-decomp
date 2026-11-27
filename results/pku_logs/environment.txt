@@ -1,0 +1,19 @@
+date: 2026-11-13 18:38:48
+batch: pku
+code commit: 5472877e924a54d3fb11407452d9db329e8f502e
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A40
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+--- sha256 of code ---
+17bc173ae7fd8d81ed0d71e196a78bcade21f276ae970fe0833033223ac60e63  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+8e217874c4865edf16561f4d59faf60eb98b65f8473dd651de6d6d111f220d3d  experiments/decomposition/run_batch_runpod.sh
+d7f47e299c32b3d1cb366b9e9856c04ab54b98b32d9b9452d45f0e47a825dfe7  src/train_reward_model.py
+92478ba60f6b706932f0cf379595290e4ce025453f23ce2aad7fce0bb053ce46  src/data_utils.py

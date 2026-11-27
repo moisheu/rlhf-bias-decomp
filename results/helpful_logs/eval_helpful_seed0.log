@@ -1,0 +1,20 @@
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 2753.63it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+{
+  "label": "helpful_seed0",
+  "model_dir": "results/reward_model_helpful_seed0",
+  "n_eval": 937,
+  "n_dropped_over_maxlen": 63,
+  "accuracy": 0.5848452508004269,
+  "margin": 0.21416270595715803,
+  "r_pooled": 0.4889126533701529,
+  "r_chosen": 0.473944463575983,
+  "r_rejected": 0.5024346088068679,
+  "r_pooled_seqlen": 0.36810776643040777,
+  "mean_reward": 0.18470314910223862,
+  "std_reward": 1.6910576721540425
+}
+
+[helpful_seed0] n=937 (dropped 63)  acc=0.5848  margin=0.2142  r_pooled=0.4889  r_chosen=0.4739  r_rejected=0.5024  (r_pooled_seqlen=0.3681)
+Appended to results/helpful_length_corr.json

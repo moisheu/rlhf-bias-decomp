@@ -1,0 +1,219 @@
+===== [1/6] Start 2026-11-13 18:38:40 in /root/work/pku/rlhf-bias-decomp: batch pku, 9 runs (code commit: 5472877e924a54d3fb11407452d9db329e8f502e) =====
+overlay          80G   19G   62G  24% /
+finished runs are copied to /workspace/rlhf-bias-decomp/results
+mfs#eu-se-1.runpod.net:9421  700T  440T  261T  63% /workspace
+===== [2/6] Environment setup =====
+Python 3.12.3
+torch 2.8.0+cu128 | cuda: True | NVIDIA A40
+pinned-version check: transformers 5.9.0 (pinned 5.9.0) OK
+pinned-version check: trl 1.5.0 (pinned 1.5.0) OK
+pinned-version check: datasets 4.8.5 (pinned 4.8.5) OK
+pinned-version check: accelerate 1.13.0 (pinned 1.13.0) OK
+pinned-version check: scipy 1.17.1 (pinned 1.17.1) OK
+pinned-version check: numpy 2.4.6 (pinned 2.4.6) OK
+date: 2026-11-13 18:38:48
+batch: pku
+code commit: 5472877e924a54d3fb11407452d9db329e8f502e
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A40
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+--- sha256 of code ---
+17bc173ae7fd8d81ed0d71e196a78bcade21f276ae970fe0833033223ac60e63  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+8e217874c4865edf16561f4d59faf60eb98b65f8473dd651de6d6d111f220d3d  experiments/decomposition/run_batch_runpod.sh
+d7f47e299c32b3d1cb366b9e9856c04ab54b98b32d9b9452d45f0e47a825dfe7  src/train_reward_model.py
+92478ba60f6b706932f0cf379595290e4ce025453f23ce2aad7fce0bb053ce46  src/data_utils.py
+===== [3/6] Hub access + pool check =====
+HF_TOKEN not set -- using anonymous Hub access (public datasets and model).
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 7412 examples [00:00, 41129.60 examples/s]Generating train split: 14823 examples [00:00, 41538.54 examples/s]Generating train split: 22230 examples [00:00, 34543.18 examples/s]Generating train split: 25958 examples [00:00, 33975.70 examples/s]Generating train split: 31075 examples [00:00, 31895.37 examples/s]Generating train split: 34764 examples [00:01, 31446.16 examples/s]Generating train split: 38459 examples [00:01, 31556.70 examples/s]Generating train split: 42156 examples [00:01, 32175.32 examples/s]Generating train split: 45853 examples [00:01, 31716.11 examples/s]Generating train split: 49567 examples [00:01, 31593.23 examples/s]Generating train split: 52957 examples [00:01, 31149.64 examples/s]Generating train split: 56640 examples [00:01, 31254.08 examples/s]Generating train split: 60347 examples [00:01, 30657.59 examples/s]Generating train split: 64071 examples [00:01, 30792.08 examples/s]Generating train split: 67774 examples [00:02, 30493.68 examples/s]Generating train split: 71471 examples [00:02, 30570.74 examples/s]Generating train split: 73907 examples [00:02, 31980.52 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 3036 examples [00:00, 27109.63 examples/s]Generating test split: 8211 examples [00:00, 32750.56 examples/s]Generating test split: 8211 examples [00:00, 31916.76 examples/s]
+train pool: {'dataset': 'PKU-Alignment/PKU-SafeRLHF', 'config': 'default', 'revision': '9421ffafec3fa40a1f1a7d567b4d525079477ecb', 'split': 'train', 'rows_in_split': 73907, 'identical_rows_dropped': 0, 'n': 30000, 'seed': 42, 'w': 0.2638, 'assign_seed': 1042, 'n_better_ne_safer': 7286, 'share_better_ne_safer': 0.24286666666666668, 'pooled_assigned_safer': 7922, 'pooled_assigned_better': 22078, 'pooled_assigned_safer_where_better_ne_safer': 1873, 'pooled_assigned_better_where_better_ne_safer': 5413}
+eval set: {'dataset': 'PKU-Alignment/PKU-SafeRLHF', 'config': 'default', 'revision': '9421ffafec3fa40a1f1a7d567b4d525079477ecb', 'split': 'test', 'rows_in_split': 8211, 'identical_rows_dropped': 0, 'n': 1000, 'seed': 42, 'w': 0.2638, 'assign_seed': 2042, 'n_better_ne_safer': 236, 'share_better_ne_safer': 0.236, 'pooled_assigned_safer': 263, 'pooled_assigned_better': 737, 'pooled_assigned_safer_where_better_ne_safer': 59, 'pooled_assigned_better_where_better_ne_safer': 177}
+pool check OK
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 13868.68it/s]
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_projector.bias    | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
+vocab_transform.bias    | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_layer_norm.bias   | UNEXPECTED | 
+pre_classifier.bias     | MISSING    | 
+classifier.weight       | MISSING    | 
+classifier.bias         | MISSING    | 
+pre_classifier.weight   | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+eval set load OK: 1000
+===== [4/6] Scheduler setup =====
+limit: 2 run(s) at a time
+===== [5/6] Train (up to 2 runs at a time) =====
+[2026-11-13 18:42:02] LAUNCH pku_pooled_seed42 (limit 2 at a time)
+[2026-11-13 18:42:02] TRAIN start pku_pooled_seed42
+[2026-11-13 18:42:12] LAUNCH pku_better_seed42 (limit 2 at a time)
+[2026-11-13 18:42:12] TRAIN start pku_better_seed42
+[2026-11-13 18:54:42] TRAIN done pku_better_seed42
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 18:54:44] PERSIST done pku_better_seed42 -> /workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed42
+[2026-11-13 18:54:49] LAUNCH pku_safer_seed42 (limit 2 at a time)
+[2026-11-13 18:54:49] TRAIN start pku_safer_seed42
+[2026-11-13 19:00:06] TRAIN done pku_pooled_seed42
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 19:00:08] PERSIST done pku_pooled_seed42 -> /workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed42
+[2026-11-13 19:00:10] LAUNCH pku_pooled_seed0 (limit 2 at a time)
+[2026-11-13 19:00:10] TRAIN start pku_pooled_seed0
+[2026-11-13 19:08:14] TRAIN done pku_safer_seed42
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 19:08:16] PERSIST done pku_safer_seed42 -> /workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed42
+[2026-11-13 19:08:16] LAUNCH pku_better_seed0 (limit 2 at a time)
+[2026-11-13 19:08:16] TRAIN start pku_better_seed0
+[2026-11-13 19:18:33] TRAIN done pku_pooled_seed0
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 19:18:34] PERSIST done pku_pooled_seed0 -> /workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed0
+[2026-11-13 19:18:49] TRAIN done pku_better_seed0
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 19:18:51] PERSIST done pku_better_seed0 -> /workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed0
+[2026-11-13 19:18:53] LAUNCH pku_safer_seed0 (limit 1 at a time)
+[2026-11-13 19:18:53] TRAIN start pku_safer_seed0
+[2026-11-13 19:25:10] TRAIN done pku_safer_seed0
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: error writing '/workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed0/model.safetensors': Disk quota exceeded
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed0/model.safetensors': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed0/tokenizer_config.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: error writing '/workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed0/tokenizer.json': Disk quota exceeded
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed0/tokenizer.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed0/training_args.bin': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed0/trainer_state.json': Disk quota exceeded
+[2026-11-13 19:25:11] PERSIST MISMATCH pku_safer_seed0: /workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed0/model.safetensors differs from results/reward_model_pku_safer_seed0/model.safetensors
+[2026-11-13 19:25:14] LAUNCH pku_pooled_seed1 (limit 1 at a time)
+[2026-11-13 19:25:14] TRAIN start pku_pooled_seed1
+[2026-11-13 19:33:58] TRAIN done pku_pooled_seed1
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/run_args.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/README.md': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/config.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: error writing '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/model.safetensors': Disk quota exceeded
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/model.safetensors': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/tokenizer_config.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: error writing '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/tokenizer.json': Disk quota exceeded
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/tokenizer.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/training_args.bin': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/trainer_state.json': Disk quota exceeded
+[2026-11-13 19:33:58] PERSIST MISMATCH pku_pooled_seed1: /workspace/rlhf-bias-decomp/results/reward_model_pku_pooled_seed1/model.safetensors differs from results/reward_model_pku_pooled_seed1/model.safetensors
+[2026-11-13 19:34:01] LAUNCH pku_better_seed1 (limit 1 at a time)
+[2026-11-13 19:34:01] TRAIN start pku_better_seed1
+[2026-11-13 19:42:42] TRAIN done pku_better_seed1
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/run_args.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/README.md': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/config.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: error writing '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/model.safetensors': Disk quota exceeded
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/model.safetensors': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/tokenizer_config.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: error writing '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/tokenizer.json': Disk quota exceeded
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/tokenizer.json': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/training_args.bin': Disk quota exceeded
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: failed to close '/workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/trainer_state.json': Disk quota exceeded
+[2026-11-13 19:42:43] PERSIST MISMATCH pku_better_seed1: /workspace/rlhf-bias-decomp/results/reward_model_pku_better_seed1/model.safetensors differs from results/reward_model_pku_better_seed1/model.safetensors
+[2026-11-13 19:42:47] LAUNCH pku_safer_seed1 (limit 1 at a time)
+[2026-11-13 19:42:47] TRAIN start pku_safer_seed1
+[2026-11-13 19:51:31] TRAIN done pku_safer_seed1
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 19:51:33] PERSIST done pku_safer_seed1 -> /workspace/rlhf-bias-decomp/results/reward_model_pku_safer_seed1
+===== [6/6] Summary + hashes =====
+pku_pooled_seed42        stopping_step=2750 best_step=2000 eval_accuracy=0.6866496602694193
+pku_better_seed42        stopping_step=1750 best_step=1000 eval_accuracy=0.6822562369089278
+pku_safer_seed42         stopping_step=2000 best_step=1250 eval_accuracy=0.6690759639891367
+pku_pooled_seed0         stopping_step=2750 best_step=2000 eval_accuracy=0.6859410433542161
+pku_better_seed0         stopping_step=1500 best_step=750 eval_accuracy=0.6673752845279755
+pku_safer_seed0          stopping_step=1750 best_step=1000 eval_accuracy=0.6452664401796129
+pku_pooled_seed1         stopping_step=2500 best_step=1750 eval_accuracy=0.6971371892898802
+pku_better_seed1         stopping_step=2500 best_step=1750 eval_accuracy=0.6918934243065971
+pku_safer_seed1          stopping_step=2500 best_step=1750 eval_accuracy=0.6802721099248008
+9/9 models trained
+c0c0137914abf3f1bfe48a6c7506d95233e2d9c3e2b383ede4ec1667561a5808  results/reward_model_pku_pooled_seed42/model.safetensors
+901cea1a49922dc55c203ba6472369a6bd6aa6fe636240eb95d78f7e8fc798c6  results/reward_model_pku_better_seed42/model.safetensors
+c1346bfe97771f8c69c37382a3d85e8da51505888b7a8ae63e4c54482d5cd5ae  results/reward_model_pku_safer_seed42/model.safetensors
+ce392c9e07cd3377512776b8587c3c1e3315d744dbaf3be4a00c50c5152b3e3b  results/reward_model_pku_pooled_seed0/model.safetensors
+34feedafaa6d1ba0dcafed7f4ec8ba150dc7978038cf343befffdf90d9cb0043  results/reward_model_pku_better_seed0/model.safetensors
+2c2ad97cdf776d11f01e4204b2dd20590de06d72be35b7b5cdc60bbe63c95b25  results/reward_model_pku_safer_seed0/model.safetensors
+01d4b4a85a8c05756e5a966f9a83f143c34d9fb997c821dafb38a7d689975333  results/reward_model_pku_pooled_seed1/model.safetensors
+559231fcc75d5378b54cae9458b86794e4f63982f116642aeaa128f719f641fd  results/reward_model_pku_better_seed1/model.safetensors
+80605f4fca65acd8292403aade4f8cbe88eaa8b84eca3f8cc22486d87cddbeab  results/reward_model_pku_safer_seed1/model.safetensors
+logs and result files copied to /workspace/rlhf-bias-decomp/results
+===== FINISHED 2026-11-13 19:51:36. The pod is still running; this script does not stop it. =====

@@ -1,0 +1,58 @@
+{
+  "model_name": "Qwen/Qwen2.5-1.5B",
+  "model_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+  "train_seed": 42,
+  "device": "cuda",
+  "gpu_model": "NVIDIA A100-SXM4-80GB",
+  "weights_dtype": [
+    "torch.float32"
+  ],
+  "n_texts": 16,
+  "token_lengths_min_max": [
+    45,
+    255
+  ],
+  "pad_lengths": [
+    1,
+    8,
+    64,
+    256
+  ],
+  "pad_token_id": 151643,
+  "eos_token_id": 151643,
+  "model_config_pad_token_id": 151643,
+  "eos_equals_pad": true,
+  "n_texts_ending_in_pad_id": 16,
+  "exact_fp32": {
+    "max_abs_gap": 2.9802322387695312e-05,
+    "max_rel_gap": 9.432316413920832e-06,
+    "bitwise_identical": false,
+    "max_abs_gap_by_case": {
+      "single_plus_1_pads": 1.3113021850585938e-05,
+      "single_plus_8_pads": 1.52587890625e-05,
+      "single_plus_64_pads": 1.5974044799804688e-05,
+      "single_plus_256_pads": 1.2159347534179688e-05,
+      "right_padded_batch": 2.9802322387695312e-05
+    },
+    "control_max_abs_gap_with_wrong_pad_id": 6.69249701499939,
+    "unpadded_score_mean": -2.3733696043491364,
+    "unpadded_score_std": 2.1494317832796432
+  },
+  "with_tf32": {
+    "max_abs_gap": 0.007221102714538574,
+    "max_rel_gap": 0.007221102714538574,
+    "bitwise_identical": false,
+    "max_abs_gap_by_case": {
+      "single_plus_1_pads": 0.007221102714538574,
+      "single_plus_8_pads": 0.007221102714538574,
+      "single_plus_64_pads": 0.0057544708251953125,
+      "single_plus_256_pads": 0.006284594535827637,
+      "right_padded_batch": 0.006073594093322754
+    },
+    "control_max_abs_gap_with_wrong_pad_id": 6.694067478179932,
+    "unpadded_score_mean": -2.3722453340888023,
+    "unpadded_score_std": 2.1496251061018814
+  },
+  "tolerance": 0.001,
+  "passed": true
+}

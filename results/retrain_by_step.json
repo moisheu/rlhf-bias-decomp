@@ -1,0 +1,963 @@
+{
+  "analysis": "within-pair length metrics by saved training step",
+  "created": "2026-11-12T19:12:28+00:00",
+  "device": [
+    "cuda"
+  ],
+  "eval": {
+    "n": 1000,
+    "seed": 42,
+    "split": "test",
+    "n_pairs": 937,
+    "n_dropped": 63
+  },
+  "bootstrap": {
+    "n": 1000,
+    "rng_seed": 20261023
+  },
+  "code_sha256": {
+    "experiments/within_pair/within_pair_length.py": "73f5751b45c3bef3397220325502498bd4a9080ec804fd2731997a3e06cb9b55",
+    "experiments/decomposition/eval_length_correlation.py": "078de95104f52af9a2c0832fef93f8c33052c06ecbdb9066a6273430135ab322",
+    "experiments/decomposition/build_subset_tags.py": "9bc07a44865841c9e65787ba9ca6b548daa146950f6f251b655d19636365064d",
+    "experiments/decomposition/score_retrain_by_step.py": "022044c52c3b45ce524b08a60753f3bed4760a85d266dd51b88164453c68340c",
+    "src/data_utils.py": "1659cd8b98c48eb5288430d68da7a32bafbd216c45c4984cee29b5a41c0e963d"
+  },
+  "rows": [
+    {
+      "label": "poolmatched_seed42_step500",
+      "run": "poolmatched_seed42",
+      "arm": "poolmatched",
+      "seed": 42,
+      "kind": "checkpoint",
+      "step": 500,
+      "stopping_step": 1250,
+      "best_checkpoint_step": 500,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed42/checkpoint-500",
+      "weights_sha256": "7c81d8d54e71789e7bf8adffa1dc49a043ad4680c02225db7430168cdcb67898",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5805763073639274,
+        "ci": [
+          0.5474919957310566,
+          0.6093916755602988
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.4667311576158188,
+        "ci": [
+          0.4131816187931038,
+          0.5187459326397296
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.6401308615049073,
+        "ci": [
+          0.6104415338962514,
+          0.6714063385446182
+        ],
+        "n": 917
+      },
+      "rho_within": 0.43826911296112225,
+      "r_pooled": 0.43788767817993174
+    },
+    {
+      "label": "poolmatched_seed42_step1000",
+      "run": "poolmatched_seed42",
+      "arm": "poolmatched",
+      "seed": 42,
+      "kind": "checkpoint",
+      "step": 1000,
+      "stopping_step": 1250,
+      "best_checkpoint_step": 500,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed42/checkpoint-1000",
+      "weights_sha256": "a19744166f9d8e406e5dcee0f1b3e0cb11f803988821c8303b243d3f802bd7bc",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5699039487726788,
+        "ci": [
+          0.5378868729989328,
+          0.6008537886872999
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.30460774691943326,
+        "ci": [
+          0.23674571638798217,
+          0.36893278552308634
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5834242093784079,
+        "ci": [
+          0.5533322629560253,
+          0.6154705273858356
+        ],
+        "n": 917
+      },
+      "rho_within": 0.25377279572231176,
+      "r_pooled": 0.33889775317709947
+    },
+    {
+      "label": "poolmatched_seed42_step1250",
+      "run": "poolmatched_seed42",
+      "arm": "poolmatched",
+      "seed": 42,
+      "kind": "checkpoint",
+      "step": 1250,
+      "stopping_step": 1250,
+      "best_checkpoint_step": 500,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed42/checkpoint-1250",
+      "weights_sha256": "223e37fa592373d98241d4df8543629f75df969b9f6942c5e85f2ad5e9735c62",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5784418356456777,
+        "ci": [
+          0.5464247598719317,
+          0.6083511205976521
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.3657170720942177,
+        "ci": [
+          0.3039680604419717,
+          0.4266653797400357
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.6226826608505998,
+        "ci": [
+          0.5919009433293476,
+          0.6517467248908297
+        ],
+        "n": 917
+      },
+      "rho_within": 0.36396915979812405,
+      "r_pooled": 0.3877965094610737
+    },
+    {
+      "label": "poolmatched_seed42_final",
+      "run": "poolmatched_seed42",
+      "arm": "poolmatched",
+      "seed": 42,
+      "kind": "final",
+      "step": 500,
+      "stopping_step": 1250,
+      "best_checkpoint_step": 500,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed42",
+      "weights_sha256": "7c81d8d54e71789e7bf8adffa1dc49a043ad4680c02225db7430168cdcb67898",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5805763073639274,
+        "ci": [
+          0.5474919957310566,
+          0.6093916755602988
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.4667311576158188,
+        "ci": [
+          0.4131816187931038,
+          0.5187459326397296
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.6401308615049073,
+        "ci": [
+          0.6104415338962514,
+          0.6714063385446182
+        ],
+        "n": 917
+      },
+      "rho_within": 0.43826911296112225,
+      "r_pooled": 0.43788767817993174
+    },
+    {
+      "label": "poolmatched_seed0_step750",
+      "run": "poolmatched_seed0",
+      "arm": "poolmatched",
+      "seed": 0,
+      "kind": "checkpoint",
+      "step": 750,
+      "stopping_step": 1500,
+      "best_checkpoint_step": 750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed0/checkpoint-750",
+      "weights_sha256": "d94f9e4e1704cea25237010bb18915bf90a3414d82be930df2528623a9a0c902",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5602988260405549,
+        "ci": [
+          0.5304162219850587,
+          0.5891141942369263
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.3587725581686676,
+        "ci": [
+          0.29520967331723263,
+          0.42353959980362355
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.623773173391494,
+        "ci": [
+          0.5938702718662051,
+          0.6556853059485379
+        ],
+        "n": 917
+      },
+      "rho_within": 0.36068792831122765,
+      "r_pooled": 0.37514559861806357
+    },
+    {
+      "label": "poolmatched_seed0_step1250",
+      "run": "poolmatched_seed0",
+      "arm": "poolmatched",
+      "seed": 0,
+      "kind": "checkpoint",
+      "step": 1250,
+      "stopping_step": 1500,
+      "best_checkpoint_step": 750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed0/checkpoint-1250",
+      "weights_sha256": "9ecd0546ece1538cd907cfcd34abcffd8861614d66e8ebf95659951fcc605bd6",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5528281750266809,
+        "ci": [
+          0.5208110992529349,
+          0.583778014941302
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.44257381754614,
+        "ci": [
+          0.38534137395565066,
+          0.4995267325273652
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.6412213740458015,
+        "ci": [
+          0.6104202134372105,
+          0.6717391304347826
+        ],
+        "n": 917
+      },
+      "rho_within": 0.41724929471196676,
+      "r_pooled": 0.44200683843294597
+    },
+    {
+      "label": "poolmatched_seed0_step1500",
+      "run": "poolmatched_seed0",
+      "arm": "poolmatched",
+      "seed": 0,
+      "kind": "checkpoint",
+      "step": 1500,
+      "stopping_step": 1500,
+      "best_checkpoint_step": 750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed0/checkpoint-1500",
+      "weights_sha256": "44a85ddd8f8250d349d4c43325931bcdd69fe991314f940a2cebb088e64122b2",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5613660618996799,
+        "ci": [
+          0.528281750266809,
+          0.5912486659551761
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.34605671130015425,
+        "ci": [
+          0.28217970990007135,
+          0.4076718136719996
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.6346782988004362,
+        "ci": [
+          0.603480214549588,
+          0.6666757344940152
+        ],
+        "n": 917
+      },
+      "rho_within": 0.3657886364969557,
+      "r_pooled": 0.36528333915060784
+    },
+    {
+      "label": "poolmatched_seed0_final",
+      "run": "poolmatched_seed0",
+      "arm": "poolmatched",
+      "seed": 0,
+      "kind": "final",
+      "step": 750,
+      "stopping_step": 1500,
+      "best_checkpoint_step": 750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed0",
+      "weights_sha256": "d94f9e4e1704cea25237010bb18915bf90a3414d82be930df2528623a9a0c902",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5602988260405549,
+        "ci": [
+          0.5304162219850587,
+          0.5891141942369263
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.3587725581686676,
+        "ci": [
+          0.29520967331723263,
+          0.42353959980362355
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.623773173391494,
+        "ci": [
+          0.5938702718662051,
+          0.6556853059485379
+        ],
+        "n": 917
+      },
+      "rho_within": 0.36068792831122765,
+      "r_pooled": 0.37514559861806357
+    },
+    {
+      "label": "poolmatched_seed1_step2500",
+      "run": "poolmatched_seed1",
+      "arm": "poolmatched",
+      "seed": 1,
+      "kind": "checkpoint",
+      "step": 2500,
+      "stopping_step": 3250,
+      "best_checkpoint_step": 2500,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed1/checkpoint-2500",
+      "weights_sha256": "c4b4eeeaa6bad381c31cfe20b3167cd791a5250dfb186e4e61ae98658f781aad",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.6008537886872999,
+        "ci": [
+          0.5709445037353255,
+          0.6328708644610459
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.26971712210598264,
+        "ci": [
+          0.19568837870617556,
+          0.3355412307945136
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5779716466739367,
+        "ci": [
+          0.5462434088414566,
+          0.6111126323475722
+        ],
+        "n": 917
+      },
+      "rho_within": 0.2514128959985771,
+      "r_pooled": 0.34419529381091296
+    },
+    {
+      "label": "poolmatched_seed1_step3000",
+      "run": "poolmatched_seed1",
+      "arm": "poolmatched",
+      "seed": 1,
+      "kind": "checkpoint",
+      "step": 3000,
+      "stopping_step": 3250,
+      "best_checkpoint_step": 2500,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed1/checkpoint-3000",
+      "weights_sha256": "b09e2f8fa65366ab58a4ed96c33bfdab7018b477c82632651e41095e6c9f2ab0",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5923159018143009,
+        "ci": [
+          0.5624332977588047,
+          0.624359658484525
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.23413022007198755,
+        "ci": [
+          0.1619453410039466,
+          0.3032638259257518
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5976008724100327,
+        "ci": [
+          0.5679794202525859,
+          0.6304448142378323
+        ],
+        "n": 917
+      },
+      "rho_within": 0.2380646500496893,
+      "r_pooled": 0.3178179065791188
+    },
+    {
+      "label": "poolmatched_seed1_step3250",
+      "run": "poolmatched_seed1",
+      "arm": "poolmatched",
+      "seed": 1,
+      "kind": "checkpoint",
+      "step": 3250,
+      "stopping_step": 3250,
+      "best_checkpoint_step": 2500,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed1/checkpoint-3250",
+      "weights_sha256": "ff56bd3e9e455945e73e7344a053a7fb39b2b8f100cd21f5a4ef5a816907496a",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.6008537886872999,
+        "ci": [
+          0.5709711846318036,
+          0.6350053361792957
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.1878571005102874,
+        "ci": [
+          0.11349037237612977,
+          0.25642587185091825
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5670665212649946,
+        "ci": [
+          0.5352062594384689,
+          0.5987201970119541
+        ],
+        "n": 917
+      },
+      "rho_within": 0.1802793123660932,
+      "r_pooled": 0.30858882890288847
+    },
+    {
+      "label": "poolmatched_seed1_final",
+      "run": "poolmatched_seed1",
+      "arm": "poolmatched",
+      "seed": 1,
+      "kind": "final",
+      "step": 2500,
+      "stopping_step": 3250,
+      "best_checkpoint_step": 2500,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed1",
+      "weights_sha256": "c4b4eeeaa6bad381c31cfe20b3167cd791a5250dfb186e4e61ae98658f781aad",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.6008537886872999,
+        "ci": [
+          0.5709445037353255,
+          0.6328708644610459
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.26971712210598264,
+        "ci": [
+          0.19568837870617556,
+          0.3355412307945136
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5779716466739367,
+        "ci": [
+          0.5462434088414566,
+          0.6111126323475722
+        ],
+        "n": 917
+      },
+      "rho_within": 0.2514128959985771,
+      "r_pooled": 0.34419529381091296
+    },
+    {
+      "label": "reweight_seed42_step2000",
+      "run": "reweight_seed42",
+      "arm": "reweight",
+      "seed": 42,
+      "kind": "checkpoint",
+      "step": 2000,
+      "stopping_step": 2750,
+      "best_checkpoint_step": 2000,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed42/checkpoint-2000",
+      "weights_sha256": "fb6b002d6016e5ed4b08d87289a5b01259becdcef2da904b8725da11dfbd7d6a",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.576307363927428,
+        "ci": [
+          0.544290288153682,
+          0.6061899679829242
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.14236172555290003,
+        "ci": [
+          0.07241306006759765,
+          0.21123518317724416
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5823336968375137,
+        "ci": [
+          0.5504763843648208,
+          0.6153909691629956
+        ],
+        "n": 917
+      },
+      "rho_within": 0.17630051403601515,
+      "r_pooled": 0.27261994895754793
+    },
+    {
+      "label": "reweight_seed42_step2500",
+      "run": "reweight_seed42",
+      "arm": "reweight",
+      "seed": 42,
+      "kind": "checkpoint",
+      "step": 2500,
+      "stopping_step": 2750,
+      "best_checkpoint_step": 2000,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed42/checkpoint-2500",
+      "weights_sha256": "8781ddffb72f2c3cc57ad8855b0fdcb0757cc47cfb285f76122d283a81a72b2a",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5645677694770544,
+        "ci": [
+          0.5314567769477054,
+          0.5955176093916755
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.09964522377394527,
+        "ci": [
+          0.0324099379337743,
+          0.16461355863149965
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5605234460196292,
+        "ci": [
+          0.5276074849976089,
+          0.5923973397239625
+        ],
+        "n": 917
+      },
+      "rho_within": 0.12852761169200716,
+      "r_pooled": 0.24527392236381843
+    },
+    {
+      "label": "reweight_seed42_step2750",
+      "run": "reweight_seed42",
+      "arm": "reweight",
+      "seed": 42,
+      "kind": "checkpoint",
+      "step": 2750,
+      "stopping_step": 2750,
+      "best_checkpoint_step": 2000,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed42/checkpoint-2750",
+      "weights_sha256": "094f02357b1feba1cfa4c75d9ce2461b728bbda7cf7b290a960d637e5d9dc51b",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.576307363927428,
+        "ci": [
+          0.5453575240128068,
+          0.6051227321237994
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.035473911758981146,
+        "ci": [
+          -0.03466883384628438,
+          0.10081452777166629
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5267175572519084,
+        "ci": [
+          0.4934080962800875,
+          0.557236253698823
+        ],
+        "n": 917
+      },
+      "rho_within": 0.06174603292910845,
+      "r_pooled": 0.21242159066616473
+    },
+    {
+      "label": "reweight_seed42_final",
+      "run": "reweight_seed42",
+      "arm": "reweight",
+      "seed": 42,
+      "kind": "final",
+      "step": 2000,
+      "stopping_step": 2750,
+      "best_checkpoint_step": 2000,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed42",
+      "weights_sha256": "fb6b002d6016e5ed4b08d87289a5b01259becdcef2da904b8725da11dfbd7d6a",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.576307363927428,
+        "ci": [
+          0.544290288153682,
+          0.6061899679829242
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.14236172555290003,
+        "ci": [
+          0.07241306006759765,
+          0.21123518317724416
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5823336968375137,
+        "ci": [
+          0.5504763843648208,
+          0.6153909691629956
+        ],
+        "n": 917
+      },
+      "rho_within": 0.17630051403601515,
+      "r_pooled": 0.27261994895754793
+    },
+    {
+      "label": "reweight_seed0_step1750",
+      "run": "reweight_seed0",
+      "arm": "reweight",
+      "seed": 0,
+      "kind": "checkpoint",
+      "step": 1750,
+      "stopping_step": 2500,
+      "best_checkpoint_step": 1750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed0/checkpoint-1750",
+      "weights_sha256": "4870bb946efc1f75f3f24d79919309b9a7e272c41a1d80fa8650430bc06c4b0e",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5880469583778015,
+        "ci": [
+          0.5570704375667022,
+          0.6168890074706509
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.1808092674606963,
+        "ci": [
+          0.10235257734846985,
+          0.2571864231401589
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5768811341330425,
+        "ci": [
+          0.5447525433602667,
+          0.60827460882455
+        ],
+        "n": 917
+      },
+      "rho_within": 0.19253683344829992,
+      "r_pooled": 0.28724092577970406
+    },
+    {
+      "label": "reweight_seed0_step2250",
+      "run": "reweight_seed0",
+      "arm": "reweight",
+      "seed": 0,
+      "kind": "checkpoint",
+      "step": 2250,
+      "stopping_step": 2500,
+      "best_checkpoint_step": 1750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed0/checkpoint-2250",
+      "weights_sha256": "5072570d3279286f886b38b56e8fe25fc570cd866a66ce278abfbda1bef20d06",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.576307363927428,
+        "ci": [
+          0.5474919957310566,
+          0.6061899679829242
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.0548823735169446,
+        "ci": [
+          -0.016383266050612612,
+          0.1275003494952167
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5441657579062159,
+        "ci": [
+          0.5120587814645309,
+          0.5759227682751917
+        ],
+        "n": 917
+      },
+      "rho_within": 0.10398389893278843,
+      "r_pooled": 0.2441786522854485
+    },
+    {
+      "label": "reweight_seed0_step2500",
+      "run": "reweight_seed0",
+      "arm": "reweight",
+      "seed": 0,
+      "kind": "checkpoint",
+      "step": 2500,
+      "stopping_step": 2500,
+      "best_checkpoint_step": 1750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed0/checkpoint-2500",
+      "weights_sha256": "a811cc188b39f9977b2f10c4a966d11deae12c0b5d6e3c164ea9fe143ad415bf",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5709711846318036,
+        "ci": [
+          0.5421558164354322,
+          0.6019210245464247
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.12169396079919818,
+        "ci": [
+          0.046153748079278016,
+          0.198573030700661
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5387131952017448,
+        "ci": [
+          0.5081501752312596,
+          0.5726906962267765
+        ],
+        "n": 917
+      },
+      "rho_within": 0.11820997672688877,
+      "r_pooled": 0.26543647037665524
+    },
+    {
+      "label": "reweight_seed0_final",
+      "run": "reweight_seed0",
+      "arm": "reweight",
+      "seed": 0,
+      "kind": "final",
+      "step": 1750,
+      "stopping_step": 2500,
+      "best_checkpoint_step": 1750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed0",
+      "weights_sha256": "4870bb946efc1f75f3f24d79919309b9a7e272c41a1d80fa8650430bc06c4b0e",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5880469583778015,
+        "ci": [
+          0.5570704375667022,
+          0.6168890074706509
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.1808092674606963,
+        "ci": [
+          0.10235257734846985,
+          0.2571864231401589
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5768811341330425,
+        "ci": [
+          0.5447525433602667,
+          0.60827460882455
+        ],
+        "n": 917
+      },
+      "rho_within": 0.19253683344829992,
+      "r_pooled": 0.28724092577970406
+    },
+    {
+      "label": "reweight_seed1_step2750",
+      "run": "reweight_seed1",
+      "arm": "reweight",
+      "seed": 1,
+      "kind": "checkpoint",
+      "step": 2750,
+      "stopping_step": 3500,
+      "best_checkpoint_step": 2750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed1/checkpoint-2750",
+      "weights_sha256": "0c3fbfb45abfd4b8cf2a567f4e2db5bf222d21c5d44eafd1363bce9a977b95b1",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5944503735325507,
+        "ci": [
+          0.5645677694770544,
+          0.624359658484525
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.1242419606944102,
+        "ci": [
+          0.05237590222018442,
+          0.1986185871222023
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5256270447110142,
+        "ci": [
+          0.49285147298130066,
+          0.5566482730541683
+        ],
+        "n": 917
+      },
+      "rho_within": 0.11501342566376654,
+      "r_pooled": 0.2629797770477962
+    },
+    {
+      "label": "reweight_seed1_step3250",
+      "run": "reweight_seed1",
+      "arm": "reweight",
+      "seed": 1,
+      "kind": "checkpoint",
+      "step": 3250,
+      "stopping_step": 3500,
+      "best_checkpoint_step": 2750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed1/checkpoint-3250",
+      "weights_sha256": "5b38f3edb75210072c5a43794e95f979f8001e68c78b96175a6516492e207d0a",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5805763073639274,
+        "ci": [
+          0.551760939167556,
+          0.6115528281750267
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.07146906120338502,
+        "ci": [
+          -0.0027035381259722996,
+          0.14633578769636418
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5103598691384951,
+        "ci": [
+          0.4784505871660568,
+          0.5411715855219323
+        ],
+        "n": 917
+      },
+      "rho_within": 0.06697041391979047,
+      "r_pooled": 0.23134165048287977
+    },
+    {
+      "label": "reweight_seed1_step3500",
+      "run": "reweight_seed1",
+      "arm": "reweight",
+      "seed": 1,
+      "kind": "checkpoint",
+      "step": 3500,
+      "stopping_step": 3500,
+      "best_checkpoint_step": 2750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed1/checkpoint-3500",
+      "weights_sha256": "34e82b18ba6edeeafa0e5e5ad9d11fb56b26e21f7282fbdc47ac801db9a361cd",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5827107790821772,
+        "ci": [
+          0.5528281750266809,
+          0.6147278548559232
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.1684383577699581,
+        "ci": [
+          0.10157640443413415,
+          0.24098043156864132
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5507088331515813,
+        "ci": [
+          0.519513896643565,
+          0.5816041077537768
+        ],
+        "n": 917
+      },
+      "rho_within": 0.17059647424183083,
+      "r_pooled": 0.29858002907293313
+    },
+    {
+      "label": "reweight_seed1_final",
+      "run": "reweight_seed1",
+      "arm": "reweight",
+      "seed": 1,
+      "kind": "final",
+      "step": 2750,
+      "stopping_step": 3500,
+      "best_checkpoint_step": 2750,
+      "path": "/workspace/rlhf-bias-decomp/results/reward_model_reweight_seed1",
+      "weights_sha256": "0c3fbfb45abfd4b8cf2a567f4e2db5bf222d21c5d44eafd1363bce9a977b95b1",
+      "n_pairs": 937,
+      "accuracy": {
+        "value": 0.5944503735325507,
+        "ci": [
+          0.5645677694770544,
+          0.624359658484525
+        ],
+        "n": 937
+      },
+      "r_within": {
+        "value": 0.1242419606944102,
+        "ci": [
+          0.05237590222018442,
+          0.1986185871222023
+        ],
+        "n": 937
+      },
+      "longer_wins_rate": {
+        "value": 0.5256270447110142,
+        "ci": [
+          0.49285147298130066,
+          0.5566482730541683
+        ],
+        "n": 917
+      },
+      "rho_within": 0.11501342566376654,
+      "r_pooled": 0.2629797770477962
+    }
+  ]
+}

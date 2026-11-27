@@ -1,0 +1,110 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 15358 examples [00:00, 78053.94 examples/s]Generating train split: 30676 examples [00:00, 74197.84 examples/s]Generating train split: 38351 examples [00:00, 66158.33 examples/s]Generating train split: 42537 examples [00:00, 65937.58 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 2312 examples [00:00, 38721.70 examples/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 6601 examples [00:00, 46571.63 examples/s]Generating train split: 13255 examples [00:00, 43685.29 examples/s]Generating train split: 19871 examples [00:00, 46091.30 examples/s]Generating train split: 26541 examples [00:00, 46521.54 examples/s]Generating train split: 33283 examples [00:00, 46633.71 examples/s]Generating train split: 39887 examples [00:00, 46352.00 examples/s]Generating train split: 43835 examples [00:00, 45738.93 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 2354 examples [00:00, 30318.75 examples/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 5579 examples [00:00, 29354.20 examples/s]Generating train split: 11149 examples [00:00, 32832.96 examples/s]Generating train split: 16718 examples [00:00, 34481.24 examples/s]Generating train split: 22007 examples [00:00, 35895.88 examples/s]Generating train split: 22007 examples [00:00, 34618.01 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 1137 examples [00:00, 26461.24 examples/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 5133 examples [00:00, 46835.54 examples/s]Generating train split: 10323 examples [00:00, 44662.74 examples/s]Generating train split: 15530 examples [00:00, 47522.38 examples/s]Generating train split: 20797 examples [00:00, 45901.06 examples/s]Generating train split: 25979 examples [00:00, 44543.12 examples/s]Generating train split: 36335 examples [00:00, 48656.65 examples/s]Generating train split: 46655 examples [00:00, 52085.98 examples/s]Generating train split: 51834 examples [00:01, 51398.63 examples/s]Generating train split: 52421 examples [00:01, 49097.83 examples/s]
+Generating test split: 0 examples [00:00, ? examples/s]Generating test split: 2749 examples [00:00, 35099.90 examples/s]
+eval set: 937 pairs kept, 63 dropped over max length; 24 models to score
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 1044.21it/s]
+[poolmatched_seed42_step500] step=500 accuracy=0.5806 r_within=+0.4667 longer_wins_rate=0.6401 r_pooled=+0.4379
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  14%|█▍        | 15/104 [00:00<00:00, 146.52it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 835.73it/s]
+[poolmatched_seed42_step1000] step=1000 accuracy=0.5699 r_within=+0.3046 longer_wins_rate=0.5834 r_pooled=+0.3389
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  19%|█▉        | 20/104 [00:00<00:00, 188.26it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 623.76it/s]
+[poolmatched_seed42_step1250] step=1250 accuracy=0.5784 r_within=+0.3657 longer_wins_rate=0.6227 r_pooled=+0.3878
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  83%|████████▎ | 86/104 [00:00<00:00, 765.78it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 877.92it/s]
+[poolmatched_seed42_final] step=500 accuracy=0.5806 r_within=+0.4667 longer_wins_rate=0.6401 r_pooled=+0.4379
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  48%|████▊     | 50/104 [00:00<00:00, 463.03it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 555.90it/s]
+[poolmatched_seed0_step750] step=750 accuracy=0.5603 r_within=+0.3588 longer_wins_rate=0.6238 r_pooled=+0.3751
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  71%|███████   | 74/104 [00:00<00:00, 665.94it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 819.24it/s]
+[poolmatched_seed0_step1250] step=1250 accuracy=0.5528 r_within=+0.4426 longer_wins_rate=0.6412 r_pooled=+0.4420
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  48%|████▊     | 50/104 [00:00<00:00, 464.40it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 720.36it/s]
+[poolmatched_seed0_step1500] step=1500 accuracy=0.5614 r_within=+0.3461 longer_wins_rate=0.6347 r_pooled=+0.3653
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  74%|███████▍  | 77/104 [00:00<00:00, 765.74it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 940.14it/s]
+[poolmatched_seed0_final] step=750 accuracy=0.5603 r_within=+0.3588 longer_wins_rate=0.6238 r_pooled=+0.3751
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  83%|████████▎ | 86/104 [00:00<00:00, 856.89it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 951.49it/s]
+[poolmatched_seed1_step2500] step=2500 accuracy=0.6009 r_within=+0.2697 longer_wins_rate=0.5780 r_pooled=+0.3442
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  61%|██████    | 63/104 [00:00<00:00, 609.16it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 758.65it/s]
+[poolmatched_seed1_step3000] step=3000 accuracy=0.5923 r_within=+0.2341 longer_wins_rate=0.5976 r_pooled=+0.3178
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  67%|██████▋   | 70/104 [00:00<00:00, 694.23it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 850.83it/s]
+[poolmatched_seed1_step3250] step=3250 accuracy=0.6009 r_within=+0.1879 longer_wins_rate=0.5671 r_pooled=+0.3086
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  88%|████████▊ | 91/104 [00:00<00:00, 885.57it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 994.49it/s]
+[poolmatched_seed1_final] step=2500 accuracy=0.6009 r_within=+0.2697 longer_wins_rate=0.5780 r_pooled=+0.3442
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  62%|██████▏   | 64/104 [00:00<00:00, 636.35it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 791.16it/s]
+[reweight_seed42_step2000] step=2000 accuracy=0.5763 r_within=+0.1424 longer_wins_rate=0.5823 r_pooled=+0.2726
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  57%|█████▋    | 59/104 [00:00<00:00, 431.06it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 572.84it/s]
+[reweight_seed42_step2500] step=2500 accuracy=0.5646 r_within=+0.0996 longer_wins_rate=0.5605 r_pooled=+0.2453
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  65%|██████▌   | 68/104 [00:00<00:00, 656.42it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 794.64it/s]
+[reweight_seed42_step2750] step=2750 accuracy=0.5763 r_within=+0.0355 longer_wins_rate=0.5267 r_pooled=+0.2124
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  64%|██████▍   | 67/104 [00:00<00:00, 664.86it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 811.71it/s]
+[reweight_seed42_final] step=2000 accuracy=0.5763 r_within=+0.1424 longer_wins_rate=0.5823 r_pooled=+0.2726
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  52%|█████▏    | 54/104 [00:00<00:00, 489.20it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 658.82it/s]
+[reweight_seed0_step1750] step=1750 accuracy=0.5880 r_within=+0.1808 longer_wins_rate=0.5769 r_pooled=+0.2872
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  58%|█████▊    | 60/104 [00:00<00:00, 585.81it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 704.05it/s]
+[reweight_seed0_step2250] step=2250 accuracy=0.5763 r_within=+0.0549 longer_wins_rate=0.5442 r_pooled=+0.2442
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  29%|██▉       | 30/104 [00:00<00:00, 253.25it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 629.05it/s]
+[reweight_seed0_step2500] step=2500 accuracy=0.5710 r_within=+0.1217 longer_wins_rate=0.5387 r_pooled=+0.2654
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  45%|████▌     | 47/104 [00:00<00:00, 408.93it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 642.63it/s]
+[reweight_seed0_final] step=1750 accuracy=0.5880 r_within=+0.1808 longer_wins_rate=0.5769 r_pooled=+0.2872
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  52%|█████▏    | 54/104 [00:00<00:00, 487.92it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 625.33it/s]
+[reweight_seed1_step2750] step=2750 accuracy=0.5945 r_within=+0.1242 longer_wins_rate=0.5256 r_pooled=+0.2630
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  63%|██████▎   | 66/104 [00:00<00:00, 655.93it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 818.16it/s]
+[reweight_seed1_step3250] step=3250 accuracy=0.5806 r_within=+0.0715 longer_wins_rate=0.5104 r_pooled=+0.2313
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  53%|█████▎    | 55/104 [00:00<00:00, 549.37it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 753.74it/s]
+[reweight_seed1_step3500] step=3500 accuracy=0.5827 r_within=+0.1684 longer_wins_rate=0.5507 r_pooled=+0.2986
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights:  77%|███████▋  | 80/104 [00:00<00:00, 768.51it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 895.16it/s]
+[reweight_seed1_final] step=2750 accuracy=0.5945 r_within=+0.1242 longer_wins_rate=0.5256 r_pooled=+0.2630
+
+run                          kind   step  r_within  longer_wins  accuracy
+poolmatched_seed42     checkpoint    500   +0.4667       0.6401    0.5806
+poolmatched_seed42     checkpoint   1000   +0.3046       0.5834    0.5699
+poolmatched_seed42     checkpoint   1250   +0.3657       0.6227    0.5784
+poolmatched_seed42          final    500   +0.4667       0.6401    0.5806
+poolmatched_seed0      checkpoint    750   +0.3588       0.6238    0.5603
+poolmatched_seed0      checkpoint   1250   +0.4426       0.6412    0.5528
+poolmatched_seed0      checkpoint   1500   +0.3461       0.6347    0.5614
+poolmatched_seed0           final    750   +0.3588       0.6238    0.5603
+poolmatched_seed1      checkpoint   2500   +0.2697       0.5780    0.6009
+poolmatched_seed1      checkpoint   3000   +0.2341       0.5976    0.5923
+poolmatched_seed1      checkpoint   3250   +0.1879       0.5671    0.6009
+poolmatched_seed1           final   2500   +0.2697       0.5780    0.6009
+reweight_seed42        checkpoint   2000   +0.1424       0.5823    0.5763
+reweight_seed42        checkpoint   2500   +0.0996       0.5605    0.5646
+reweight_seed42        checkpoint   2750   +0.0355       0.5267    0.5763
+reweight_seed42             final   2000   +0.1424       0.5823    0.5763
+reweight_seed0         checkpoint   1750   +0.1808       0.5769    0.5880
+reweight_seed0         checkpoint   2250   +0.0549       0.5442    0.5763
+reweight_seed0         checkpoint   2500   +0.1217       0.5387    0.5710
+reweight_seed0              final   1750   +0.1808       0.5769    0.5880
+reweight_seed1         checkpoint   2750   +0.1242       0.5256    0.5945
+reweight_seed1         checkpoint   3250   +0.0715       0.5104    0.5806
+reweight_seed1         checkpoint   3500   +0.1684       0.5507    0.5827
+reweight_seed1              final   2750   +0.1242       0.5256    0.5945
+Wrote /workspace/rlhf-bias-decomp/results/retrain_by_step.json

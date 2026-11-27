@@ -1,0 +1,108 @@
+===== [1/6] Start 2026-11-12 17:02:30 in /workspace/rlhf-bias-decomp =====
+mfs#eu-se-1.runpod.net:9421  700T  417T  283T  60% /workspace
+===== [2/6] Environment setup =====
+Python 3.12.3
+torch 2.8.0+cu128 | cuda: True | NVIDIA A40
+pinned-version check: transformers 5.9.0 (pinned 5.9.0) OK
+pinned-version check: trl 1.5.0 (pinned 1.5.0) OK
+pinned-version check: datasets 4.8.5 (pinned 4.8.5) OK
+pinned-version check: accelerate 1.13.0 (pinned 1.13.0) OK
+pinned-version check: scipy 1.17.1 (pinned 1.17.1) OK
+pinned-version check: numpy 2.4.6 (pinned 2.4.6) OK
+date: 2026-11-12 17:03:12
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A40
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+--- sha256 of code and inputs ---
+da67f7370740713fb256bb79e63c616546f085c53a84f1924c977ba4560725e2  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+0ff63189b7577e17b2857adef0c11e5510803162c68ac8f76d6b142ca556ffe7  experiments/decomposition/run_retrain_runpod.sh
+1659cd8b98c48eb5288430d68da7a32bafbd216c45c4984cee29b5a41c0e963d  src/data_utils.py
+2706f8909d4a62a76606698b690726c8a58644d4d67ff856f288d9c67516184f  results/reweight_weights_seed42pool.json
+===== [3/6] Hub access + data sanity check =====
+HF_TOKEN not set -- using anonymous Hub access (public dataset and model).
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating train split:   0%|          | 0/160800 [00:00<?, ? examples/s]Generating train split:   5%|▍         | 7672/160800 [00:00<00:02, 53434.88 examples/s]Generating train split:  10%|▉         | 15358/160800 [00:00<00:02, 64742.44 examples/s]Generating train split:  14%|█▍        | 23053/160800 [00:00<00:02, 66238.12 examples/s]Generating train split:  24%|██▍       | 38351/160800 [00:00<00:01, 73046.46 examples/s]Generating train split:  31%|███       | 49138/160800 [00:00<00:01, 70048.47 examples/s]Generating train split:  39%|███▉      | 62408/160800 [00:00<00:01, 63559.70 examples/s]Generating train split:  47%|████▋     | 75820/160800 [00:01<00:01, 65143.21 examples/s]Generating train split:  54%|█████▎    | 86372/160800 [00:01<00:01, 66643.74 examples/s]Generating train split:  59%|█████▉    | 94721/160800 [00:01<00:01, 49911.88 examples/s]Generating train split:  62%|██████▏   | 100249/160800 [00:01<00:01, 40371.95 examples/s]Generating train split:  66%|██████▌   | 105939/160800 [00:02<00:01, 35281.65 examples/s]Generating train split:  71%|███████   | 113512/160800 [00:02<00:01, 35641.46 examples/s]Generating train split:  74%|███████▍  | 118702/160800 [00:02<00:01, 37359.13 examples/s]Generating train split:  77%|███████▋  | 123909/160800 [00:02<00:00, 39588.45 examples/s]Generating train split:  80%|████████  | 129176/160800 [00:02<00:00, 39578.08 examples/s]Generating train split:  84%|████████▎ | 134358/160800 [00:02<00:00, 40664.56 examples/s]Generating train split:  87%|████████▋ | 139545/160800 [00:02<00:00, 40297.32 examples/s]Generating train split:  90%|████████▉ | 144714/160800 [00:03<00:00, 40177.38 examples/s]Generating train split:  93%|█████████▎| 149906/160800 [00:03<00:00, 41892.50 examples/s]Generating train split:  96%|█████████▋| 155034/160800 [00:03<00:00, 39902.30 examples/s]Generating train split: 100%|██████████| 160800/160800 [00:03<00:00, 47641.84 examples/s]
+Generating test split:   0%|          | 0/8552 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 8552/8552 [00:00<00:00, 46241.58 examples/s]Generating test split: 100%|██████████| 8552/8552 [00:00<00:00, 46149.96 examples/s]
+pool load OK: 100 ['chosen', 'rejected']
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 9837.24it/s]
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_transform.bias    | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_layer_norm.bias   | UNEXPECTED | 
+vocab_projector.bias    | UNEXPECTED | 
+pre_classifier.weight   | MISSING    | 
+classifier.weight       | MISSING    | 
+classifier.bias         | MISSING    | 
+pre_classifier.bias     | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+eval set load OK: 1000
+===== [4/6] Inputs =====
+-rw-rw-rw- 1 root root 718671 Nov 12 16:42 results/reweight_weights_seed42pool.json
+===== [5/6] Train + eval (TRAIN_BATCH=16, up to 3 runs at a time) =====
+[2026-11-12 17:03:47] LAUNCH poolmatched_seed42 (limit 3 at a time)
+[2026-11-12 17:03:47] TRAIN start poolmatched_seed42
+[2026-11-12 17:03:57] LAUNCH reweight_seed42 (limit 3 at a time)
+[2026-11-12 17:03:57] TRAIN start reweight_seed42
+[2026-11-12 17:04:07] LAUNCH poolmatched_seed0 (limit 3 at a time)
+[2026-11-12 17:04:07] TRAIN start poolmatched_seed0
+[2026-11-12 17:24:48] TRAIN done poolmatched_seed42
+[2026-11-12 17:25:17] EVAL done poolmatched_seed42: [poolmatched_seed42] n=937 (dropped 63)  acc=0.5806  margin=0.0823  r_pooled=0.4379  r_chosen=0.4343  r_rejected=0.4385  (r_pooled_seqlen=0.4914)
+[2026-11-12 17:25:21] LAUNCH reweight_seed0 (limit 3 at a time)
+[2026-11-12 17:25:21] TRAIN start reweight_seed0
+[2026-11-12 17:29:14] TRAIN done poolmatched_seed0
+[2026-11-12 17:29:43] EVAL done poolmatched_seed0: [poolmatched_seed0] n=937 (dropped 63)  acc=0.5603  margin=0.0885  r_pooled=0.3751  r_chosen=0.3733  r_rejected=0.3737  (r_pooled_seqlen=0.3385)
+[2026-11-12 17:29:47] LAUNCH poolmatched_seed1 (limit 3 at a time)
+[2026-11-12 17:29:47] TRAIN start poolmatched_seed1
+[2026-11-12 17:49:14] TRAIN done reweight_seed42
+[2026-11-12 17:49:43] EVAL done reweight_seed42: [reweight_seed42] n=937 (dropped 63)  acc=0.5763  margin=0.1924  r_pooled=0.2726  r_chosen=0.2700  r_rejected=0.2699  (r_pooled_seqlen=0.1700)
+[2026-11-12 17:49:45] LAUNCH reweight_seed1 (limit 3 at a time)
+[2026-11-12 17:49:45] TRAIN start reweight_seed1
+Terminated
+[2026-11-12 17:51:56] TRAIN FAILED reweight_seed1 -- see results/retrain_logs/train_reweight_seed1.log
+[2026-11-12 17:51:56] SKIP eval reweight_seed1 (no final weights)
+[2026-11-12 18:01:20] TRAIN done reweight_seed0
+[2026-11-12 18:01:44] EVAL done reweight_seed0: [reweight_seed0] n=937 (dropped 63)  acc=0.5880  margin=0.1090  r_pooled=0.2872  r_chosen=0.2866  r_rejected=0.2835  (r_pooled_seqlen=0.2451)
+[2026-11-12 18:06:48] TRAIN done poolmatched_seed1
+[2026-11-12 18:07:05] EVAL done poolmatched_seed1: [poolmatched_seed1] n=937 (dropped 63)  acc=0.6009  margin=0.2775  r_pooled=0.3442  r_chosen=0.3472  r_rejected=0.3361  (r_pooled_seqlen=0.2092)
+[2026-11-12 18:07:05] 1 run(s) without final weights -- second pass (limit 2)
+[2026-11-12 18:07:05] SKIP poolmatched_seed42 (trained and evaluated)
+[2026-11-12 18:07:05] SKIP reweight_seed42 (trained and evaluated)
+[2026-11-12 18:07:05] SKIP poolmatched_seed0 (trained and evaluated)
+[2026-11-12 18:07:05] SKIP reweight_seed0 (trained and evaluated)
+[2026-11-12 18:07:05] SKIP poolmatched_seed1 (trained and evaluated)
+[2026-11-12 18:07:05] LAUNCH reweight_seed1 (limit 2 at a time)
+[2026-11-12 18:07:05] reweight_seed1: removing unfinished directory with no weight files
+[2026-11-12 18:07:05] TRAIN start reweight_seed1
+[2026-11-12 18:25:37] TRAIN done reweight_seed1
+[2026-11-12 18:25:54] EVAL done reweight_seed1: [reweight_seed1] n=937 (dropped 63)  acc=0.5945  margin=0.2217  r_pooled=0.2630  r_chosen=0.2628  r_rejected=0.2579  (r_pooled_seqlen=0.1457)
+===== [6/6] Summary + checkpoint hashes =====
+label                   accuracy  r_pooled
+poolmatched_seed42        0.5806    0.4379
+poolmatched_seed0         0.5603    0.3751
+poolmatched_seed1         0.6009    0.3442
+reweight_seed42           0.5763    0.2726
+reweight_seed0            0.5880    0.2872
+reweight_seed1            0.5945    0.2630
+6/6 models evaluated
+7c81d8d54e71789e7bf8adffa1dc49a043ad4680c02225db7430168cdcb67898  results/reward_model_poolmatched_seed42/model.safetensors
+fb6b002d6016e5ed4b08d87289a5b01259becdcef2da904b8725da11dfbd7d6a  results/reward_model_reweight_seed42/model.safetensors
+d94f9e4e1704cea25237010bb18915bf90a3414d82be930df2528623a9a0c902  results/reward_model_poolmatched_seed0/model.safetensors
+4870bb946efc1f75f3f24d79919309b9a7e272c41a1d80fa8650430bc06c4b0e  results/reward_model_reweight_seed0/model.safetensors
+c4b4eeeaa6bad381c31cfe20b3167cd791a5250dfb186e4e61ae98658f781aad  results/reward_model_poolmatched_seed1/model.safetensors
+0c3fbfb45abfd4b8cf2a567f4e2db5bf222d21c5d44eafd1363bce9a977b95b1  results/reward_model_reweight_seed1/model.safetensors
+===== FINISHED 2026-11-12 18:25:57. The pod is still running; this script does not stop it. =====

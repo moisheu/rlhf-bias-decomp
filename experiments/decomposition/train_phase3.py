@@ -11,9 +11,11 @@ Methods (METHOD env var):
   symloss   : symmetric sigmoid loss              (Method 2)
   reweight  : per-pair importance weights         (Method 1)
   combined  : symmetric loss + weights            (combined arm, promoted core)
+  poolmatched : no weights, standard logistic loss; the unmodified objective
+                on the same fixed seed-42 pool and hyperparameters as the arms
 
 Env vars:
-  METHOD      one of {symloss, reweight, combined}   (required)
+  METHOD      one of {symloss, reweight, combined, poolmatched}   (required)
   TRAIN_SEED  model/training seed, default 42
   FORCE_CPU   "1" to force CPU (else MPS/CUDA auto)
 
@@ -21,11 +23,15 @@ Run from the repo root:
   METHOD=symloss  TRAIN_SEED=42 python -m experiments.decomposition.train_phase3
   METHOD=reweight TRAIN_SEED=42 python -m experiments.decomposition.train_phase3
   METHOD=combined TRAIN_SEED=42 python -m experiments.decomposition.train_phase3
+  METHOD=poolmatched TRAIN_SEED=42 python -m experiments.decomposition.train_phase3
 """
 import json
 import os
+import re
+import subprocess
 
 import torch
+import transformers
 from transformers import (
     AutoModelForSequenceClassification,
     AutoTokenizer,
@@ -42,7 +48,7 @@ from experiments.decomposition.weighted_trainer import (
 MODEL_NAME = "distilbert-base-uncased"
 METHOD = os.environ["METHOD"]
 SEED = int(os.environ.get("TRAIN_SEED", "42"))
-assert METHOD in {"symloss", "reweight", "combined"}, METHOD
+assert METHOD in {"symloss", "reweight", "combined", "poolmatched"}, METHOD
 
 # Fixed training pool: the seed=42 mixed sample, for EVERY arm/seed (spec S3).
 POOL_SEED = 42
@@ -55,6 +61,7 @@ OUTPUT_DIR = f"results/reward_model_{METHOD}_seed{SEED}"
 EVAL_N = 1000
 EVAL_SEED = 42
 
+# poolmatched is in neither set: unweighted, standard logistic loss.
 SYMMETRIC = METHOD in {"symloss", "combined"}
 USE_WEIGHTS = METHOD in {"reweight", "combined"}
 
@@ -69,6 +76,24 @@ GRAD_ACCUM = max(1, EFF_BATCH // MICRO_BATCH)
 # same early-stopping rule (spec Method 2 training notes). One change at a time:
 # do not touch LR.
 NUM_EPOCHS = 6 if SYMMETRIC else 3
+
+
+def code_commit():
+    """Commit of the code in use: CODE_COMMIT env var, else git HEAD, else None."""
+    env = os.environ.get("CODE_COMMIT")
+    if env:
+        return env
+    try:
+        return subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except Exception:
+        return None
+
+
+def write_run_args(run_args):
+    with open(os.path.join(OUTPUT_DIR, "run_args.json"), "w") as f:
+        json.dump(run_args, f, indent=2)
 
 
 def main():
@@ -135,6 +160,32 @@ def main():
         remove_unused_columns=False,
     )
 
+    # Human-readable record of the run configuration, next to training_args.bin.
+    # Written before training and completed (stopping step, best step, final
+    # eval accuracy) once training ends.
+    run_args = {
+        "method": METHOD,
+        "train_seed": SEED,
+        "pool_seed": POOL_SEED,
+        "n_train": N_TRAIN,
+        "symmetric": SYMMETRIC,
+        "use_weights": USE_WEIGHTS,
+        "weights_path": WEIGHTS_PATH if USE_WEIGHTS else None,
+        "micro_batch": MICRO_BATCH,
+        "grad_accum": GRAD_ACCUM,
+        "model_name": MODEL_NAME,
+        "code_commit": code_commit(),
+        "gpu_model": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        "cuda_version": torch.version.cuda,
+        "torch_version": torch.__version__,
+        "transformers_version": transformers.__version__,
+        "training_args": json.loads(args.to_json_string()),
+        "stopping_step": None,
+        "best_step": None,
+        "eval_accuracy": None,
+    }
+    write_run_args(run_args)
+
     collator = DataCollatorForWeightedPreference(pad_token_id=tokenizer.pad_token_id or tokenizer.sep_token_id)
 
     trainer = Phase3RewardTrainer(
@@ -156,7 +207,16 @@ def main():
     print(metrics)
 
     trainer.save_model(OUTPUT_DIR)
+    # Top-level trainer_state.json: records best_model_checkpoint and the
+    # step-by-step eval history for the saved model.
+    trainer.save_state()
     tokenizer.save_pretrained(OUTPUT_DIR)
+
+    best = re.search(r"checkpoint-(\d+)/?$", trainer.state.best_model_checkpoint or "")
+    run_args["stopping_step"] = trainer.state.global_step
+    run_args["best_step"] = int(best.group(1)) if best else None
+    run_args["eval_accuracy"] = metrics.get("eval_accuracy")
+    write_run_args(run_args)
     print(f"Model saved to {OUTPUT_DIR}")
 
 

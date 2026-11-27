@@ -1,0 +1,169 @@
+===== [1/6] Start 2026-11-13 16:49:37 in /root/work/rlhf-bias-decomp: batch poolmatched_extra, 7 runs (code commit: 33ed8c4064df2e57cbf3d2fc652276b6f173d33b) =====
+overlay          80G   17M   80G   1% /
+finished runs are copied to /workspace/rlhf-bias-decomp/results
+mfs#eu-se-1.runpod.net:9421  700T  437T  263T  63% /workspace
+===== [2/6] Environment setup =====
+Python 3.12.3
+torch 2.8.0+cu128 | cuda: True | NVIDIA A40
+pinned-version check: transformers 5.9.0 (pinned 5.9.0) OK
+pinned-version check: trl 1.5.0 (pinned 1.5.0) OK
+pinned-version check: datasets 4.8.5 (pinned 4.8.5) OK
+pinned-version check: accelerate 1.13.0 (pinned 1.13.0) OK
+pinned-version check: scipy 1.17.1 (pinned 1.17.1) OK
+pinned-version check: numpy 2.4.6 (pinned 2.4.6) OK
+date: 2026-11-13 16:50:18
+batch: poolmatched_extra
+code commit: 33ed8c4064df2e57cbf3d2fc652276b6f173d33b
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A40
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+--- sha256 of code ---
+17bc173ae7fd8d81ed0d71e196a78bcade21f276ae970fe0833033223ac60e63  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+39f5332f80dfb4ada132cf0bb278e7209b6127579876aeefa30eca1ab8d6db0f  experiments/decomposition/run_batch_runpod.sh
+6e84f461b330c74a41227ab0c95a55e165510d208f42cc7bae553ffab98dd5d1  src/train_reward_model.py
+d5fe4f7fee309c6d8a91b30004a798e26f5e9b3e3ff165e639e81f0f4c3c3667  src/data_utils.py
+===== [3/6] Hub access + pool check =====
+HF_TOKEN not set -- using anonymous Hub access (public datasets and model).
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating train split:   0%|          | 0/160800 [00:00<?, ? examples/s]Generating train split:   5%|▍         | 7672/160800 [00:00<00:02, 56250.08 examples/s]Generating train split:  10%|▉         | 15358/160800 [00:00<00:02, 65648.27 examples/s]Generating train split:  19%|█▉        | 30676/160800 [00:00<00:01, 73972.59 examples/s]Generating train split:  24%|██▍       | 38351/160800 [00:00<00:01, 68441.59 examples/s]Generating train split:  31%|███       | 49138/160800 [00:00<00:01, 62790.58 examples/s]Generating train split:  35%|███▍      | 55792/160800 [00:00<00:01, 58707.15 examples/s]Generating train split:  39%|███▉      | 62408/160800 [00:01<00:01, 55639.59 examples/s]Generating train split:  43%|████▎     | 69078/160800 [00:01<00:01, 54725.13 examples/s]Generating train split:  47%|████▋     | 75820/160800 [00:01<00:01, 54422.13 examples/s]Generating train split:  51%|█████▏    | 82424/160800 [00:01<00:01, 53245.44 examples/s]Generating train split:  55%|█████▌    | 89143/160800 [00:01<00:01, 46779.04 examples/s]Generating train split:  59%|█████▉    | 94721/160800 [00:01<00:01, 36064.81 examples/s]Generating train split:  62%|██████▏   | 100249/160800 [00:02<00:01, 32157.35 examples/s]Generating train split:  66%|██████▌   | 105939/160800 [00:02<00:01, 28640.85 examples/s]Generating train split:  71%|███████   | 113512/160800 [00:02<00:01, 28739.12 examples/s]Generating train split:  74%|███████▍  | 118702/160800 [00:02<00:01, 30750.41 examples/s]Generating train split:  77%|███████▋  | 123909/160800 [00:02<00:01, 32738.99 examples/s]Generating train split:  80%|████████  | 129176/160800 [00:02<00:00, 34617.12 examples/s]Generating train split:  84%|████████▎ | 134358/160800 [00:03<00:00, 35634.00 examples/s]Generating train split:  87%|████████▋ | 139545/160800 [00:03<00:00, 36880.26 examples/s]Generating train split:  90%|████████▉ | 144714/160800 [00:03<00:00, 37267.39 examples/s]Generating train split:  93%|█████████▎| 149906/160800 [00:03<00:00, 37523.30 examples/s]Generating train split:  96%|█████████▋| 155034/160800 [00:03<00:00, 38709.37 examples/s]Generating train split: 100%|█████████▉| 160213/160800 [00:03<00:00, 40216.97 examples/s]Generating train split: 100%|██████████| 160800/160800 [00:03<00:00, 42507.36 examples/s]
+Generating test split:   0%|          | 0/8552 [00:00<?, ? examples/s]Generating test split:  55%|█████▍    | 4666/8552 [00:00<00:00, 39226.68 examples/s]Generating test split: 100%|██████████| 8552/8552 [00:00<00:00, 28782.49 examples/s]
+pool check OK: 30000 ['chosen', 'rejected']
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 2820.27it/s]
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_projector.bias    | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_layer_norm.bias   | UNEXPECTED | 
+vocab_transform.bias    | UNEXPECTED | 
+classifier.weight       | MISSING    | 
+pre_classifier.weight   | MISSING    | 
+pre_classifier.bias     | MISSING    | 
+classifier.bias         | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+eval set load OK: 1000
+===== [4/6] Scheduler setup =====
+limit: 2 run(s) at a time
+===== [5/6] Train (up to 2 runs at a time) =====
+[2026-11-13 16:50:54] LAUNCH poolmatched_seed2 (limit 2 at a time)
+[2026-11-13 16:50:54] TRAIN start poolmatched_seed2
+[2026-11-13 16:51:04] LAUNCH poolmatched_seed3 (limit 2 at a time)
+[2026-11-13 16:51:04] TRAIN start poolmatched_seed3
+[2026-11-13 17:23:21] TRAIN done poolmatched_seed2
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 17:23:23] PERSIST done poolmatched_seed2 -> /workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed2
+[2026-11-13 17:23:47] EVAL done poolmatched_seed2: [poolmatched_seed2] n=937 (dropped 63)  acc=0.5955  margin=0.2604  r_pooled=0.2990  r_chosen=0.2982  r_rejected=0.2945  (r_pooled_seqlen=0.2139)
+[2026-11-13 17:23:49] LAUNCH poolmatched_seed4 (limit 2 at a time)
+[2026-11-13 17:23:49] TRAIN start poolmatched_seed4
+[2026-11-13 17:39:02] TRAIN done poolmatched_seed3
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 17:39:04] PERSIST done poolmatched_seed3 -> /workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed3
+[2026-11-13 17:39:27] EVAL done poolmatched_seed3: [poolmatched_seed3] n=937 (dropped 63)  acc=0.6019  margin=0.3312  r_pooled=0.3106  r_chosen=0.2983  r_rejected=0.3182  (r_pooled_seqlen=0.1487)
+[2026-11-13 17:39:31] LAUNCH poolmatched_seed5 (limit 2 at a time)
+[2026-11-13 17:39:31] TRAIN start poolmatched_seed5
+[2026-11-13 17:55:12] TRAIN done poolmatched_seed4
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 17:55:14] PERSIST done poolmatched_seed4 -> /workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed4
+[2026-11-13 17:55:37] EVAL done poolmatched_seed4: [poolmatched_seed4] n=937 (dropped 63)  acc=0.5977  margin=0.2795  r_pooled=0.3553  r_chosen=0.3472  r_rejected=0.3588  (r_pooled_seqlen=0.2700)
+[2026-11-13 17:55:39] LAUNCH poolmatched_seed6 (limit 2 at a time)
+[2026-11-13 17:55:39] TRAIN start poolmatched_seed6
+[2026-11-13 18:03:01] TRAIN done poolmatched_seed5
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 18:03:03] PERSIST done poolmatched_seed5 -> /workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed5
+[2026-11-13 18:03:27] EVAL done poolmatched_seed5: [poolmatched_seed5] n=937 (dropped 63)  acc=0.5902  margin=0.1372  r_pooled=0.3652  r_chosen=0.3579  r_rejected=0.3684  (r_pooled_seqlen=0.2235)
+[2026-11-13 18:03:30] LAUNCH poolmatched_seed7 (limit 2 at a time)
+[2026-11-13 18:03:30] TRAIN start poolmatched_seed7
+[2026-11-13 18:16:38] TRAIN done poolmatched_seed6
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 18:16:40] PERSIST done poolmatched_seed6 -> /workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed6
+[2026-11-13 18:17:03] EVAL done poolmatched_seed6: [poolmatched_seed6] n=937 (dropped 63)  acc=0.5912  margin=0.1408  r_pooled=0.3236  r_chosen=0.3183  r_rejected=0.3241  (r_pooled_seqlen=0.1108)
+[2026-11-13 18:17:07] LAUNCH poolmatched_seed8 (limit 2 at a time)
+[2026-11-13 18:17:08] TRAIN start poolmatched_seed8
+[2026-11-13 18:38:36] TRAIN done poolmatched_seed8
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 18:38:38] PERSIST done poolmatched_seed8 -> /workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed8
+[2026-11-13 18:39:02] EVAL done poolmatched_seed8: [poolmatched_seed8] n=937 (dropped 63)  acc=0.5827  margin=0.1648  r_pooled=0.3416  r_chosen=0.3345  r_rejected=0.3447  (r_pooled_seqlen=0.2679)
+[2026-11-13 18:40:37] TRAIN done poolmatched_seed7
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+[2026-11-13 18:40:39] PERSIST done poolmatched_seed7 -> /workspace/rlhf-bias-decomp/results/reward_model_poolmatched_seed7
+[2026-11-13 18:40:54] EVAL done poolmatched_seed7: [poolmatched_seed7] n=937 (dropped 63)  acc=0.6073  margin=0.2906  r_pooled=0.3341  r_chosen=0.3254  r_rejected=0.3380  (r_pooled_seqlen=0.2285)
+===== [6/6] Summary + hashes =====
+poolmatched_seed2        stopping_step=3000 best_step=2250 eval_accuracy=0.5908662900328636
+poolmatched_seed3        stopping_step=4500 best_step=3750 eval_accuracy=0.5959274953199645
+poolmatched_seed4        stopping_step=3000 best_step=2250 eval_accuracy=0.5938088512521679
+poolmatched_seed5        stopping_step=2250 best_step=1500 eval_accuracy=0.5850988702248718
+poolmatched_seed6        stopping_step=2000 best_step=1250 eval_accuracy=0.5885122410826764
+poolmatched_seed7        stopping_step=3750 best_step=3000 eval_accuracy=0.601224105489456
+poolmatched_seed8        stopping_step=2000 best_step=1250 eval_accuracy=0.5816854991145053
+7/7 models trained
+a80f3e240df850ad75ca0330eedc2460ca68769c7efcf8392d37f9fb5bf74c7d  results/reward_model_poolmatched_seed2/model.safetensors
+12f52ae5a705dcec195f5da624e4474e52938983a44797d4e636c74c14c2c7db  results/reward_model_poolmatched_seed3/model.safetensors
+14cc76f125d058b5d78b8076ecda2e00aadf26520d6d075d1d2b0484f1c28f51  results/reward_model_poolmatched_seed4/model.safetensors
+0e7b5e11b6360eb7b53da70ff192067b75050c6c1f3462013c6aacfe8eede742  results/reward_model_poolmatched_seed5/model.safetensors
+0db76030764169e13538503813c003a9b7fe34eef1f10a6b0c75cfd22bf711bc  results/reward_model_poolmatched_seed6/model.safetensors
+389026fbec428630ba1f4eb760de85d8c82483349827349e9e3e9dc9a0a66fc7  results/reward_model_poolmatched_seed7/model.safetensors
+13ae8ade81fdccc7aa44d744e7f5a9129a43b58738686eefe13efaae6467e5c9  results/reward_model_poolmatched_seed8/model.safetensors
+logs and result files copied to /workspace/rlhf-bias-decomp/results
+===== FINISHED 2026-11-13 18:40:57. The pod is still running; this script does not stop it. =====

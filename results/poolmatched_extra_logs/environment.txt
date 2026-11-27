@@ -1,0 +1,19 @@
+date: 2026-11-13 16:50:18
+batch: poolmatched_extra
+code commit: 33ed8c4064df2e57cbf3d2fc652276b6f173d33b
+Python 3.12.3
+torch 2.8.0+cu128 cuda 12.8
+gpu NVIDIA A40
+transformers 5.9.0
+trl 1.5.0
+datasets 4.8.5
+accelerate 1.13.0
+scipy 1.17.1
+numpy 2.4.6
+--- sha256 of code ---
+17bc173ae7fd8d81ed0d71e196a78bcade21f276ae970fe0833033223ac60e63  experiments/decomposition/train_phase3.py
+10407b779317e34638f0ce3a31eef2747a835ad2c6c05f7caa986a3763996a6a  experiments/decomposition/weighted_trainer.py
+e6aa834066f54996bb4da842c37bdb6648f4f93d2b8d60f7c1120ca403ff7d5c  experiments/decomposition/eval_length_correlation.py
+39f5332f80dfb4ada132cf0bb278e7209b6127579876aeefa30eca1ab8d6db0f  experiments/decomposition/run_batch_runpod.sh
+6e84f461b330c74a41227ab0c95a55e165510d208f42cc7bae553ffab98dd5d1  src/train_reward_model.py
+d5fe4f7fee309c6d8a91b30004a798e26f5e9b3e3ff165e639e81f0f4c3c3667  src/data_utils.py

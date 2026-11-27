@@ -1,0 +1,20 @@
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 12459.51it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (547 > 512). Running this sequence through the model will result in indexing errors
+{
+  "label": "poolmatched_seed4",
+  "model_dir": "results/reward_model_poolmatched_seed4",
+  "n_eval": 937,
+  "n_dropped_over_maxlen": 63,
+  "accuracy": 0.5976520811099253,
+  "margin": 0.27950010310337664,
+  "r_pooled": 0.3553378387014545,
+  "r_chosen": 0.3472194676801346,
+  "r_rejected": 0.35875773322219,
+  "r_pooled_seqlen": 0.27000213253186817,
+  "mean_reward": 0.4236634501247103,
+  "std_reward": 1.5058167384744312
+}
+
+[poolmatched_seed4] n=937 (dropped 63)  acc=0.5977  margin=0.2795  r_pooled=0.3553  r_chosen=0.3472  r_rejected=0.3588  (r_pooled_seqlen=0.2700)
+Appended to results/poolmatched_extra_length_corr.json
