@@ -100,7 +100,7 @@ from rlhf_bias.scoring import (
     pearson,
     score_texts,
 )
-from rlhf_bias.data import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset
+from rlhf_bias.data import HH_RLHF_REPO, HH_RLHF_REVISION, HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset
 
 BASE_MODEL = "distilbert-base-uncased"
 SEEDS = [42, 0, 1]
@@ -353,7 +353,7 @@ def build_subset_tags(eval_ds):
     within_subset_dupes = 0
     subset_sizes = {}
     for subset in HH_RLHF_SUBSETS:  # canonical order = collision tie-break
-        ds = load_dataset("Anthropic/hh-rlhf", data_dir=subset, split="test")
+        ds = load_dataset(HH_RLHF_REPO, revision=HH_RLHF_REVISION, data_dir=subset, split="test")
         subset_sizes[subset] = len(ds)
         for chosen, rejected in zip(ds["chosen"], ds["rejected"]):
             k = key_of(chosen, rejected)

@@ -22,7 +22,7 @@ import sys
 
 from datasets import load_dataset
 
-from rlhf_bias.data import HH_RLHF_SUBSETS, load_hh_rlhf_mixed
+from rlhf_bias.data import HH_RLHF_REPO, HH_RLHF_REVISION, HH_RLHF_SUBSETS, load_hh_rlhf_mixed
 
 POOL_SEED = 42
 N_TRAIN = 30000
@@ -44,7 +44,7 @@ def main():
     within_subset_dupes = 0
     subset_sizes = {}
     for subset in HH_RLHF_SUBSETS:  # canonical order = collision tie-break
-        ds = load_dataset("Anthropic/hh-rlhf", data_dir=subset, split="train")
+        ds = load_dataset(HH_RLHF_REPO, revision=HH_RLHF_REVISION, data_dir=subset, split="train")
         subset_sizes[subset] = len(ds)
         for chosen, rejected in zip(ds["chosen"], ds["rejected"]):
             k = key_of(chosen, rejected)

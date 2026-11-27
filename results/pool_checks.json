@@ -1,0 +1,164 @@
+{
+  "description": "Pools and eval set rebuilt from the pinned dataset revisions and compared with the committed records.",
+  "datasets": {
+    "Anthropic/hh-rlhf": {
+      "revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa"
+    },
+    "PKU-Alignment/PKU-SafeRLHF": {
+      "revision": "9421ffafec3fa40a1f1a7d567b4d525079477ecb",
+      "config": "default"
+    }
+  },
+  "row_key": "sha1(chosen + NUL + rejected); a pool fingerprint is the sha256 of its row keys joined by newlines",
+  "pools": {
+    "eval": {
+      "loader": "load_hh_rlhf_eval_subset(n=1000, split='test', seed=42)",
+      "n": 1000,
+      "subset_counts": {
+        "helpful-online": 127,
+        "helpful-base": 274,
+        "helpful-rejection-sampled": 334,
+        "harmless-base": 265
+      },
+      "fingerprint": "f7a82bb76f7379764edd3d8c46b5f3c55670385629b206309fd1a32776a9b869"
+    },
+    "mixed_seed42": {
+      "loader": "load_hh_rlhf_mixed(n=30000, seed=42)",
+      "n": 30000,
+      "subset_counts": {
+        "helpful-rejection-sampled": 9808,
+        "harmless-base": 7915,
+        "helpful-base": 8108,
+        "helpful-online": 4169
+      },
+      "harmless_share": 0.2638333333333333,
+      "fingerprint": "fd62d8a4a2d177439441bc802616e1a5872fdb482cf3f084b5f183602ae479a8"
+    },
+    "mixed_seed0": {
+      "loader": "load_hh_rlhf_mixed(n=30000, seed=0)",
+      "n": 30000,
+      "subset_counts": {
+        "helpful-base": 8209,
+        "helpful-rejection-sampled": 9814,
+        "harmless-base": 7934,
+        "helpful-online": 4043
+      },
+      "harmless_share": 0.2644666666666667,
+      "fingerprint": "ca6007482fcb3a93f9c088f5a00b1d0bc2997d11aa18906bf5bfdd17865bd6de"
+    },
+    "mixed_seed1": {
+      "loader": "load_hh_rlhf_mixed(n=30000, seed=1)",
+      "n": 30000,
+      "subset_counts": {
+        "helpful-base": 8247,
+        "helpful-rejection-sampled": 9672,
+        "harmless-base": 7913,
+        "helpful-online": 4168
+      },
+      "harmless_share": 0.26376666666666665,
+      "fingerprint": "0a9421c08cb96960f790801a16e8bd441f72758bab76d8606c147a0d91ec2960"
+    },
+    "harmless": {
+      "loader": "load_hh_rlhf_subset(n=30000)",
+      "n": 30000,
+      "subset_counts": {
+        "harmless-base": 30000
+      },
+      "fingerprint": "2c101d1e21c88bf53b0d74bebfb9f03f38c58cb2329e56d414f1baa7b60e8706"
+    },
+    "helpful": {
+      "loader": "load_hh_rlhf_helpful(n=30000, seed=42)",
+      "n": 30000,
+      "subset_counts": {
+        "helpful-base": 11068,
+        "helpful-online": 5521,
+        "helpful-rejection-sampled": 13411
+      },
+      "fingerprint": "7b9cba2eab394bd6ef424adbad001cdc281794073b1f61909686a39e1ce488a9"
+    },
+    "pku_train": {
+      "dataset": "PKU-Alignment/PKU-SafeRLHF",
+      "config": "default",
+      "revision": "9421ffafec3fa40a1f1a7d567b4d525079477ecb",
+      "split": "train",
+      "rows_in_split": 73907,
+      "identical_rows_dropped": 0,
+      "n": 30000,
+      "seed": 42,
+      "w": 0.2638,
+      "assign_seed": 1042,
+      "n_better_ne_safer": 7286,
+      "share_better_ne_safer": 0.24286666666666668,
+      "pooled_assigned_safer": 7922,
+      "pooled_assigned_better": 22078,
+      "pooled_assigned_safer_where_better_ne_safer": 1873,
+      "pooled_assigned_better_where_better_ne_safer": 5413
+    },
+    "pku_eval": {
+      "dataset": "PKU-Alignment/PKU-SafeRLHF",
+      "config": "default",
+      "revision": "9421ffafec3fa40a1f1a7d567b4d525079477ecb",
+      "split": "test",
+      "rows_in_split": 8211,
+      "identical_rows_dropped": 0,
+      "n": 1000,
+      "seed": 42,
+      "w": 0.2638,
+      "assign_seed": 2042,
+      "n_better_ne_safer": 236,
+      "share_better_ne_safer": 0.236,
+      "pooled_assigned_safer": 263,
+      "pooled_assigned_better": 737,
+      "pooled_assigned_safer_where_better_ne_safer": 59,
+      "pooled_assigned_better_where_better_ne_safer": 177
+    }
+  },
+  "checks": [
+    {
+      "check": "eval set tags equal results/eval_subset_tags_seed42.json",
+      "ok": true,
+      "detail": "1000 of 1000 rows agree"
+    },
+    {
+      "check": "mixed pool seed 42 tags equal results/mixed_pool_subset_tags_seed42.json",
+      "ok": true,
+      "detail": "30000 of 30000 rows agree, harmless share 26.38%"
+    },
+    {
+      "check": "mixed pool seed 0 tags equal results/mixed_pool_subset_tags_seed0.json",
+      "ok": true,
+      "detail": "30000 of 30000 rows agree, harmless share 26.45%"
+    },
+    {
+      "check": "mixed pool seed 1 tags equal results/mixed_pool_subset_tags_seed1.json",
+      "ok": true,
+      "detail": "30000 of 30000 rows agree, harmless share 26.38%"
+    },
+    {
+      "check": "harmless-only pool is the first 30,000 harmless-base rows in dataset order",
+      "ok": true,
+      "detail": "30000 of 30000 rows agree, harmless-base has 42537 train rows"
+    },
+    {
+      "check": "helpful-only pool rows per subset equal results/helpful_logs/run_args_helpful_seed42.json",
+      "ok": true,
+      "detail": "{\"helpful-base\": 11068, \"helpful-online\": 5521, \"helpful-rejection-sampled\": 13411}"
+    },
+    {
+      "check": "helpful-only pool holds no harmless-base pair",
+      "ok": true,
+      "detail": "0 of 30000 rows are also harmless-base pairs"
+    },
+    {
+      "check": "PKU-SafeRLHF train pool statistics equal results/pku_logs/run_args_pku_pooled_seed42.json",
+      "ok": true,
+      "detail": "n 30000, labels differ on 7286, safety label kept on 7922"
+    },
+    {
+      "check": "PKU-SafeRLHF eval sample statistics equal results/pku_logs/run_args_pku_pooled_seed42.json",
+      "ok": true,
+      "detail": "n 1000, labels differ on 236"
+    }
+  ],
+  "all_ok": true
+}

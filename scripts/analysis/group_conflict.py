@@ -148,7 +148,7 @@ from scripts.analysis.within_pair_length import (
     draw_bootstrap_indices,
     sha256_of,
 )
-from rlhf_bias.data import HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset, load_hh_rlhf_mixed
+from rlhf_bias.data import HH_RLHF_REPO, HH_RLHF_REVISION, HH_RLHF_SUBSETS, load_hh_rlhf_eval_subset, load_hh_rlhf_mixed
 
 IN_SCORES = "results/within_pair_scores.csv"
 IN_TAGS = "results/eval_subset_tags_seed42.json"
@@ -250,7 +250,7 @@ def pool_tags(seed, write_dir):
     cross = within = 0
     subset_sizes = {}
     for subset in HH_RLHF_SUBSETS:  # canonical order = collision tie-break
-        ds = load_dataset("Anthropic/hh-rlhf", data_dir=subset, split="train")
+        ds = load_dataset(HH_RLHF_REPO, revision=HH_RLHF_REVISION, data_dir=subset, split="train")
         subset_sizes[subset] = len(ds)
         for c, r in zip(ds["chosen"], ds["rejected"]):
             k = key_of(c, r)

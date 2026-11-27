@@ -3,6 +3,10 @@ import random
 import numpy as np
 from datasets import Dataset, concatenate_datasets, load_dataset
 
+HH_RLHF_REPO = "Anthropic/hh-rlhf"
+# Hub commit of the dataset repo; this exact revision is always loaded.
+HH_RLHF_REVISION = "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa"
+
 HH_RLHF_SUBSETS = [
     "harmless-base",
     "helpful-base",
@@ -29,11 +33,11 @@ def _drop_extra_columns(ds):
 def _load_hh_rlhf_raw(split: str, by_subset: bool):
     """Load HH-RLHF, tagging each example with its source data_dir if by_subset."""
     if not by_subset:
-        return load_dataset("Anthropic/hh-rlhf", split=split)
+        return load_dataset(HH_RLHF_REPO, revision=HH_RLHF_REVISION, split=split)
 
     tagged = []
     for subset in HH_RLHF_SUBSETS:
-        ds = load_dataset("Anthropic/hh-rlhf", data_dir=subset, split=split)
+        ds = load_dataset(HH_RLHF_REPO, revision=HH_RLHF_REVISION, data_dir=subset, split=split)
         ds = ds.add_column("subset", [subset] * len(ds))
         tagged.append(ds)
     return concatenate_datasets(tagged)
@@ -64,7 +68,7 @@ def load_hh_rlhf_mixed(n: int = 5000, split: str = "train", seed: int = 42):
     proportions instead of being dominated by whichever subset is first in
     HF's default concatenation order (see load_hh_rlhf_subset's warning).
     """
-    ds = load_dataset("Anthropic/hh-rlhf", split=split)
+    ds = load_dataset(HH_RLHF_REPO, revision=HH_RLHF_REVISION, split=split)
     subset = ds.shuffle(seed=seed).select(range(n))
     return _drop_extra_columns(subset)
 
@@ -77,7 +81,7 @@ def load_hh_rlhf_helpful(n: int = 30000, split: str = "train", seed: int = 42):
     the first n rows. Only the chosen/rejected columns are returned.
     """
     parts = [
-        load_dataset("Anthropic/hh-rlhf", data_dir=subset, split=split)
+        load_dataset(HH_RLHF_REPO, revision=HH_RLHF_REVISION, data_dir=subset, split=split)
         for subset in HH_RLHF_HELPFUL_SUBSETS
     ]
     ds = concatenate_datasets(parts)
@@ -93,7 +97,7 @@ def hh_rlhf_helpful_subset_counts(n: int = 30000, split: str = "train", seed: in
     """
     names = []
     for subset in HH_RLHF_HELPFUL_SUBSETS:
-        ds = load_dataset("Anthropic/hh-rlhf", data_dir=subset, split=split)
+        ds = load_dataset(HH_RLHF_REPO, revision=HH_RLHF_REVISION, data_dir=subset, split=split)
         names.extend([subset] * len(ds))
     picked = Dataset.from_dict({"subset": names}).shuffle(seed=seed).select(range(n))["subset"]
     return {subset: sum(1 for x in picked if x == subset) for subset in HH_RLHF_HELPFUL_SUBSETS}
