@@ -117,6 +117,8 @@ All commands are run from the repository root with `export PYTHONPATH="$PWD/src"
   that trains a tiny model on synthetic pairs in a few seconds on CPU.
 - **Step 4** also reads, from each checkpoint folder, the training step at which the run
   scored best. A full rerun of `group_conflict` therefore needs the checkpoints.
+- **Checkpoints** are not in this repository. They are available on request through a GitHub
+  issue.
 
 ## Where each figure, table and number comes from
 
@@ -193,8 +195,10 @@ It is kept as a record and is not maintained.
 
 ## License
 
-<!-- LICENSE: to be filled in once the code license is chosen. -->
+The code in this repository is released under the [MIT License](LICENSE). Files under
+`results/` that are derived from a dataset remain subject to that dataset's license, listed
+above.
 
 ## Citation
 
-<!-- CITATION: to be added. -->
+Citation details will be added here.
