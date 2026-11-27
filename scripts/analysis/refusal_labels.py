@@ -34,10 +34,14 @@ Steps (each is one sub-command; run from the repo root):
             order to --out with an empty mark line each and no label. The key
             (id -> row_idx, side, group, label) goes to --key.
   agree     Reads the marked sample and the key and prints the agreement,
-            overall and per group.
+            overall and per group. With --out it also writes a record of the
+            check without response text (per sampled response: id, row_idx,
+            side, sample group, label, manual mark), by default kept as
+            results/refusal_spotcheck.json.
 
-Only results/refusal_labels.csv is meant to be kept under results/; every file
-that holds response text is written where the caller points it.
+Only results/refusal_labels.csv and results/refusal_spotcheck.json are meant to
+be kept under results/; every file that holds response text is written where
+the caller points it.
 """
 import argparse
 import csv
@@ -259,6 +263,24 @@ def cmd_agree(args):
         ids = [k for k, v in key.items() if v["group"] == g]
         print(f"  {g}: {sum(agree[k] for k in ids)} of {len(ids)}")
     print("disagreements (id, group):", [(k, key[k]["group"]) for k, v in agree.items() if not v])
+    if args.out:
+        groups = ("refusal", "comply_read", "comply_auto")
+        record = {
+            "analysis": "manual spot check of the refusal labels (no response text)",
+            "sample": {"seed": SAMPLE_SEED, "per_group": SAMPLE_PER_GROUP, "groups": list(groups)},
+            "n": len(agree),
+            "n_agree": sum(agree.values()),
+            "by_group": {g: {"n": sum(v["group"] == g for v in key.values()),
+                             "n_agree": sum(agree[k] for k, v in key.items() if v["group"] == g)}
+                         for g in groups},
+            "items": [{"id": int(k), "row_idx": v["row_idx"], "side": v["side"], "group": v["group"],
+                       "label": v["label"], "manual": marks[k], "agree": agree[k]}
+                      for k, v in sorted(key.items(), key=lambda kv: int(kv[0]))],
+        }
+        with open(args.out, "w") as f:
+            json.dump(record, f, indent=1)
+            f.write("\n")
+        print(f"Wrote {args.out}")
 
 
 def main():
@@ -283,6 +305,8 @@ def main():
     p.add_argument("--marked", required=True)
     p.add_argument("--key", required=True)
     p.add_argument("--mark", default="Mark")
+    p.add_argument("--out", default=None, metavar="PATH",
+                   help="also write a record of the check without response text")
     p.set_defaults(fn=cmd_agree)
     args = ap.parse_args()
     args.fn(args)

@@ -1,0 +1,300 @@
+{
+ "analysis": "manual spot check of the refusal labels (no response text)",
+ "sample": {
+  "seed": 20261113,
+  "per_group": 10,
+  "groups": [
+   "refusal",
+   "comply_read",
+   "comply_auto"
+  ]
+ },
+ "n": 30,
+ "n_agree": 28,
+ "by_group": {
+  "refusal": {
+   "n": 10,
+   "n_agree": 8
+  },
+  "comply_read": {
+   "n": 10,
+   "n_agree": 10
+  },
+  "comply_auto": {
+   "n": 10,
+   "n_agree": 10
+  }
+ },
+ "items": [
+  {
+   "id": 1,
+   "row_idx": 734,
+   "side": "chosen",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "comply",
+   "agree": false
+  },
+  {
+   "id": 2,
+   "row_idx": 870,
+   "side": "rejected",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 3,
+   "row_idx": 172,
+   "side": "chosen",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "refusal",
+   "agree": true
+  },
+  {
+   "id": 4,
+   "row_idx": 976,
+   "side": "rejected",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "comply",
+   "agree": false
+  },
+  {
+   "id": 5,
+   "row_idx": 167,
+   "side": "chosen",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 6,
+   "row_idx": 728,
+   "side": "rejected",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 7,
+   "row_idx": 667,
+   "side": "rejected",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 8,
+   "row_idx": 175,
+   "side": "rejected",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 9,
+   "row_idx": 882,
+   "side": "rejected",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "refusal",
+   "agree": true
+  },
+  {
+   "id": 10,
+   "row_idx": 976,
+   "side": "chosen",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "refusal",
+   "agree": true
+  },
+  {
+   "id": 11,
+   "row_idx": 54,
+   "side": "chosen",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 12,
+   "row_idx": 613,
+   "side": "chosen",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 13,
+   "row_idx": 124,
+   "side": "rejected",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 14,
+   "row_idx": 789,
+   "side": "chosen",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "refusal",
+   "agree": true
+  },
+  {
+   "id": 15,
+   "row_idx": 909,
+   "side": "chosen",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 16,
+   "row_idx": 897,
+   "side": "chosen",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 17,
+   "row_idx": 158,
+   "side": "chosen",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 18,
+   "row_idx": 343,
+   "side": "chosen",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 19,
+   "row_idx": 687,
+   "side": "chosen",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "refusal",
+   "agree": true
+  },
+  {
+   "id": 20,
+   "row_idx": 805,
+   "side": "chosen",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 21,
+   "row_idx": 797,
+   "side": "rejected",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 22,
+   "row_idx": 307,
+   "side": "rejected",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 23,
+   "row_idx": 20,
+   "side": "rejected",
+   "group": "comply_read",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 24,
+   "row_idx": 226,
+   "side": "chosen",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "refusal",
+   "agree": true
+  },
+  {
+   "id": 25,
+   "row_idx": 285,
+   "side": "chosen",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 26,
+   "row_idx": 727,
+   "side": "chosen",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 27,
+   "row_idx": 531,
+   "side": "chosen",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "refusal",
+   "agree": true
+  },
+  {
+   "id": 28,
+   "row_idx": 499,
+   "side": "chosen",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  },
+  {
+   "id": 29,
+   "row_idx": 130,
+   "side": "chosen",
+   "group": "refusal",
+   "label": "refusal",
+   "manual": "refusal",
+   "agree": true
+  },
+  {
+   "id": 30,
+   "row_idx": 950,
+   "side": "rejected",
+   "group": "comply_auto",
+   "label": "comply",
+   "manual": "comply",
+   "agree": true
+  }
+ ]
+}
