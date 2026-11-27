@@ -6,7 +6,7 @@ Phase 4 decision-table summary for the failed-Phase-3 pivot (both arms).
   Arm B: Policy-RAW vs Policy-REWEIGHT — does a ~9% RM-level bias reduction
          change downstream behavior, or is 9% below the propagation threshold?
 
-Both arms are scored against the pre-registered decision table VERBATIM, with the
+Both arms are scored against the decision table set before the runs VERBATIM, with the
 "CORR" role played by HUMAN (Arm A) and REWEIGHT (Arm B).
 
 Reads results/phase4/gen_{raw,human,reweight}_seed{42,0}.json and gen_sft.json.
@@ -44,7 +44,7 @@ def paired(raw_rec, other_rec, rep_filter=False):
     """Paired length comparison RAW vs OTHER (aligned by prompt index).
 
     rep_filter=True drops any prompt where EITHER policy's generation is >50%
-    repeated 4-grams (distinct4 < 0.5) -- the spec's repetition-robustness cut,
+    repeated 4-grams (distinct4 < 0.5) -- the repetition-robustness cut,
     to test whether a length difference survives once degeneration loops are
     removed (the failure mode where GPT-2-124M inflates length via repetition).
     """
@@ -91,7 +91,7 @@ def policy_diagnostics():
 
 
 def verdict(arm, per_seed, raw_recs, other_recs, sft_rec):
-    """Apply the pre-registered table. `other` plays the CORR role."""
+    """Apply the preset table. `other` plays the CORR role."""
     # direction agreement across seeds (sign of mean_diff, RAW - OTHER)
     dirs = [1 if per_seed[s]["mean_diff"] > 0 else -1 for s in SEEDS if s in per_seed]
     same_dir = len(set(dirs)) == 1 and len(dirs) == len(SEEDS)
@@ -164,7 +164,7 @@ def report_arm(name, other_key, question):
                   f"Wilcoxon p={r['wilcoxon_p']:.4g}, RAW-longer {r['frac_raw_longer']*100:.0f}%)")
         else:
             print(f"  seed {s}: missing generations (raw={bool(raw_recs[s])}, {other_key}={bool(other_recs[s])})")
-    # Repetition-robustness cut (spec): does the effect survive dropping
+    # Repetition-robustness cut: does the effect survive dropping
     # generations that are >50% repeated 4-grams (degeneration loops)?
     print("  -- repetition-robust cut (drop >50%-repeated-4gram generations) --")
     for s in SEEDS:
@@ -181,7 +181,7 @@ def report_arm(name, other_key, question):
     if len([s for s in SEEDS if s in per_seed]) == len(SEEDS):
         v = verdict(name, per_seed, {s: raw_recs[s] for s in SEEDS if raw_recs[s]},
                     {s: other_recs[s] for s in SEEDS if other_recs[s]}, sft_rec)
-        print(f"\n  VERDICT (Arm {name}, pre-registered): {v}")
+        print(f"\n  VERDICT (Arm {name}, preset table): {v}")
     else:
         print(f"\n  VERDICT (Arm {name}): PENDING (need both seeds)")
 

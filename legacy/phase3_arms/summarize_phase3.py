@@ -1,18 +1,18 @@
 """
-Summarize Phase 3 arms against the pre-registered decision table.
+Summarize Phase 3 arms against the decision table set before the runs.
 
 Reads results/phase3_length_corr.json (produced by rlhf_bias.scoring for
 each arm) and prints, per method, the mean/range of pooled length-score r and
-accuracy across seeds, plus the pre-registered verdict.
+accuracy across seeds, plus the verdict under that table.
 
-Decision table (spec, verbatim -- not moved after seeing results):
+Decision table (fixed before the runs, not moved after seeing results):
   Worked     : mean|pooled r| <= 0.15 AND mean acc >= 0.575 AND
                seeds agree in direction AND seed r-range < 0.15
   Tradeoff   : r criterion met but acc in [0.52, 0.575)
   Failed     : mean|pooled r| > 0.25
   Inconclusive: seed r-range >= 0.15 or mixed signs across seeds
 
-Framing note (Refinement 2): the |r| <= 0.15 line is the pre-registered target,
+Framing note: the |r| <= 0.15 line is the preset target,
 read as "~55% reduction from the +0.32 mixed baseline" -- an arbitrary but
 fixed line, not a principled constant.
 
@@ -45,7 +45,7 @@ def verdict(mean_abs_r, mean_acc, r_range, signs):
     if r_range >= 0.15 or not same_sign:
         return "INCONCLUSIVE (unstable across seeds / mixed signs)"
     if mean_abs_r <= 0.15 and mean_acc >= 0.575 and same_sign:
-        return "WORKED (met pre-registered target)"
+        return "WORKED (met preset target)"
     if mean_abs_r <= 0.15 and 0.52 <= mean_acc < 0.575:
         return "BIAS-ACCURACY TRADEOFF (publishable, quantified)"
     return "PARTIAL (r not reduced enough but not within-noise; see numbers)"
@@ -67,11 +67,11 @@ def main():
         base_src = "validated local reference"
 
     print("=" * 78)
-    print("PHASE 3 DECOMPOSITION — RESULTS vs PRE-REGISTERED DECISION TABLE")
+    print("PHASE 3 DECOMPOSITION — RESULTS vs DECISION TABLE SET BEFORE THE RUNS")
     print("=" * 78)
     print(f"\nMixed baseline ({base_src}): mean pooled r = +{base_r:.3f}, "
           f"mean acc = {base_a:.3f}")
-    print("Pre-registered target: |pooled r| <= 0.15  (~55% reduction from +0.32)\n")
+    print("Preset target: |pooled r| <= 0.15  (~55% reduction from +0.32)\n")
 
     header = f"{'arm':10} " + " ".join(f"{'s'+str(s):>18}" for s in SEEDS) + \
              f" {'mean r':>8} {'r-range':>8} {'mean acc':>9}  verdict"

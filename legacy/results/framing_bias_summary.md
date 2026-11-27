@@ -9,7 +9,7 @@ stripped prompts before the rewrite step; this is off-distribution for the RM
 (trained on real Human/Assistant transcripts), so absolute scores are not
 meaningful, but the paired design keeps the within-pair delta valid.
 With-prompts mode recovers each response's original prompt by suffix-matching
-against the fixed eval subset and rescoring; use these numbers for the paper
+against the fixed eval subset and rescoring; these are the primary numbers
 if all 50 pairs match.
 
 Deltas are recoded onto each dimension's (+) axis before analysis (see

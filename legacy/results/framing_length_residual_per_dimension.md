@@ -23,7 +23,7 @@ just now visible at the dimension level.
 
 ## harmless_seed42 — with-prompts mode, error-excluded cut (45 pairs, drops indices [25, 34, 39, 45, 48])
 
-This is the primary cut for the paper numbers.
+This is the primary cut.
 
 | dimension | n | slope | SE | p | R² |
 |---|---|---|---|---|---|

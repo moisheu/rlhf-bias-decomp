@@ -2,7 +2,7 @@
 # Re-run generation ONLY (no retraining) at a higher max_new_tokens, then
 # re-print the decision table. Fixes the truncation issue where every policy's
 # median generation hit the old 256-token cap, compressing the exact length
-# differences Phase 4 is trying to measure (spec: "if >20% truncation, raise
+# differences Phase 4 is trying to measure (rule: "if >20% truncation, raise
 # the cap and regenerate -- eval-only, cheap"). Unconditionally overwrites the
 # existing gen_*.json files (no skip-if-exists), unlike run_phase4_full.sh.
 #

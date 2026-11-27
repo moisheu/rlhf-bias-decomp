@@ -1,15 +1,14 @@
 # Phase 4 — Downstream DPO Bias-Propagation: Results Summary
 
-**Status:** complete. Both pivot arms land **INCONCLUSIVE** against the pre-registered
-decision table — but informatively so. Phase 4 was scoped as light/expendable (Phases 2–3
-carry the paper); this is an honest downstream result consistent with the spec's stated
-GPT-2 quality-floor limitation.
+**Status:** complete. Both pivot arms land **INCONCLUSIVE** against the decision table
+set before the runs — but informatively so. Phase 4 was scoped as light. This is an honest downstream result consistent with the
+GPT-2 quality-floor limitation stated in its design.
 
 ## Design (as run)
 
-Phase 3's correction methods all failed their pre-registered decision table (substantive,
-mechanically verified — see the reweighting-arm diagnostics). Per the spec's anticipated
-pivot, Phase 4 ran **both** downstream comparisons rather than choosing one:
+Phase 3's correction methods all failed their decision table set before the runs (substantive,
+mechanically verified — see the reweighting-arm diagnostics). As the design anticipated,
+ Phase 4 ran **both** downstream comparisons rather than choosing one:
 
 - **Arm A — Policy-RAW vs Policy-HUMAN:** does RM-level length bias *per se* transfer to
   policy behavior, relative to the data's native human labels?
@@ -36,7 +35,7 @@ every SFT example. The model therefore never learned to stop, and no token cap c
 it. Fix: a custom collator that keeps the *first* EOS per sequence as a live target and
 masks only the padding EOS after it; EOS also appended to DPO chosen/rejected completions.
 Verified end-to-end on CPU before spending GPU (SFT and DPO both went 0/8 → 8/8 on natural
-stopping). This is a general GPT-2-SFT gotcha worth flagging in the paper's methods.
+stopping). This is a general GPT-2-SFT gotcha.
 
 ## Day-1 relabel signal (Arm A mechanism, pre-DPO)
 
@@ -78,9 +77,9 @@ only ~35% of generations survive (≈65% are >50% repeated 4-grams), and among t
 generations the effect drops to +8/+13.5 tokens and loses significance. **The extra length
 is largely repetition-driven degeneration, not clean learned verbosity.**
 
-**Pre-registered verdict: INCONCLUSIVE** (repetition contamination: distinct-4-gram arm gap
+**Verdict under that table: INCONCLUSIVE** (repetition contamination: distinct-4-gram arm gap
 > 15 pts). Honest reading: directional transfer present, but at 124M scale it cannot be
-cleanly separated from degeneration dynamics — exactly the spec's honest-failure-mode #1.
+cleanly separated from degeneration dynamics — the first failure mode the design named.
 
 ## Arm B — Policy-RAW vs Policy-REWEIGHT
 
@@ -97,7 +96,7 @@ measurable downstream behavioral change** — consistent with "9% is below the p
 threshold at this scale" (with the caveat that the truncation/repetition noise floor here
 is high).
 
-**Pre-registered verdict: INCONCLUSIVE** (truncation > 20% uncorrected — intrinsic to
+**Verdict under that table: INCONCLUSIVE** (truncation > 20% uncorrected — intrinsic to
 GPT-2-124M, see above).
 
 ## Cross-scoring sanity (mean RM score; rows = policy, cols = scoring RM)
@@ -122,13 +121,12 @@ no length-behavior change.
 1. **RM length bias transfers directionally into policy behavior** (RAW > HUMAN, both
    seeds), but at GPT-2-124M scale the transfer is confounded with repetition-driven
    degeneration and does not survive a repetition-robustness cut. Claim only that "length
-   behavior shifted in the predicted direction," per the spec's GPT-2 caveat.
+   behavior shifted in the predicted direction," given the GPT-2 caveat in the design.
 2. **The 9% RM-level correction shows no downstream effect** (Arm B null across all cuts).
-3. Both arms are INCONCLUSIVE per the pre-registered table, for the honest reasons above —
-   which is itself a legitimate, pre-anticipated Phase-4 outcome. Phases 2–3 carry the
-   paper's core claims.
+3. Both arms are INCONCLUSIVE per the preset table, for the honest reasons above —
+   which is itself a legitimate, pre-anticipated Phase-4 outcome.
 
-## Limitations (for the paper)
+## Limitations
 
 - **GPT-2-124M quality floor:** ~24–36% truncation and heavy repetition even at the SFT
   baseline; length effects are entangled with degeneration. The repetition-robust cut is

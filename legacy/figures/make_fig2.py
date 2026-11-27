@@ -149,7 +149,7 @@ def main():
     ax.text(
         len(arms) - 0.5,
         TARGET_LINE,
-        "pre-registered target |r| ≤ 0.15",
+        "preset target |r| ≤ 0.15",
         color="0.4",
         fontsize=8,
         ha="right",
