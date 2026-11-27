@@ -1,0 +1,1262 @@
+{
+  "description": "One entry per trained judge, built from the recorded run arguments and logs.",
+  "judges": [
+    {
+      "label": "harmless_seed42",
+      "run": "baseline",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "harmless-only",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_subset(n=30000): the first 30,000 harmless-base pairs in dataset order",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "harmless",
+        "TRAIN_SEED": "42",
+        "FORCE_CPU": "1"
+      },
+      "command": "DATA_MODE=harmless TRAIN_SEED=42 FORCE_CPU=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_baseline",
+      "recorded": {
+        "device": "cpu",
+        "gpu": null,
+        "train_runtime_s": null,
+        "best_step": 500,
+        "stopping_step": 1250,
+        "eval_accuracy": 0.4823446329367363,
+        "weights_sha256": "7e0518b00145199b4634a62d6457b79707bcf5d5ccf61ef7a6360b4aa64eeed7",
+        "run_args": "results/harmless_mixed_run_args.json",
+        "train_log": null
+      }
+    },
+    {
+      "label": "harmless_seed0",
+      "run": "baseline_seed0",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "harmless-only",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 0,
+      "pool": "load_hh_rlhf_subset(n=30000): the first 30,000 harmless-base pairs in dataset order",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "harmless",
+        "TRAIN_SEED": "0",
+        "FORCE_CPU": "1"
+      },
+      "command": "DATA_MODE=harmless TRAIN_SEED=0 FORCE_CPU=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_baseline_seed0",
+      "recorded": {
+        "device": "cpu",
+        "gpu": null,
+        "train_runtime_s": null,
+        "best_step": 750,
+        "stopping_step": 1500,
+        "eval_accuracy": 0.4738700566655498,
+        "weights_sha256": "23e72208440237a73f34d96af7212f798c49487ec9c966d246aa8c89f0c35ce8",
+        "run_args": "results/harmless_mixed_run_args.json",
+        "train_log": null
+      }
+    },
+    {
+      "label": "harmless_seed1",
+      "run": "baseline_seed1",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "harmless-only",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 1,
+      "pool": "load_hh_rlhf_subset(n=30000): the first 30,000 harmless-base pairs in dataset order",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "harmless",
+        "TRAIN_SEED": "1",
+        "FORCE_CPU": "1"
+      },
+      "command": "DATA_MODE=harmless TRAIN_SEED=1 FORCE_CPU=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_baseline_seed1",
+      "recorded": {
+        "device": "cpu",
+        "gpu": null,
+        "train_runtime_s": null,
+        "best_step": 250,
+        "stopping_step": 1000,
+        "eval_accuracy": 0.47657721325502556,
+        "weights_sha256": "0f2f91d077d9a0c457f3cbd18578fefe54d327d10c5f5db550ac6105678a97c6",
+        "run_args": "results/harmless_mixed_run_args.json",
+        "train_log": null
+      }
+    },
+    {
+      "label": "helpful_seed42",
+      "run": "helpful_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "helpful-only",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_helpful(n=30000, seed=42): the three helpful subsets, one fixed pool",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "helpful",
+        "TRAIN_SEED": "42"
+      },
+      "command": "DATA_MODE=helpful TRAIN_SEED=42 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_helpful_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1664.0,
+        "best_step": 1750,
+        "stopping_step": 2500,
+        "eval_accuracy": 0.5793314505431612,
+        "weights_sha256": "1fa98c0aeba2496d996ed74def419e2c4236cfd2348408f15c5f2bb940153aa3",
+        "run_args": "results/helpful_logs/run_args_helpful_seed42.json",
+        "train_log": "results/helpful_logs/train_helpful_seed42.log"
+      }
+    },
+    {
+      "label": "helpful_seed0",
+      "run": "helpful_seed0",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "helpful-only",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 0,
+      "pool": "load_hh_rlhf_helpful(n=30000, seed=42): the three helpful subsets, one fixed pool",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "helpful",
+        "TRAIN_SEED": "0"
+      },
+      "command": "DATA_MODE=helpful TRAIN_SEED=0 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_helpful_seed0",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 2142.0,
+        "best_step": 2500,
+        "stopping_step": 3250,
+        "eval_accuracy": 0.5816854991145053,
+        "weights_sha256": "9f2553ea04189dc4215b64af7247ec8b2c4ea41aef29bc20dfff289655879a59",
+        "run_args": "results/helpful_logs/run_args_helpful_seed0.json",
+        "train_log": "results/helpful_logs/train_helpful_seed0.log"
+      }
+    },
+    {
+      "label": "helpful_seed1",
+      "run": "helpful_seed1",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "helpful-only",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 1,
+      "pool": "load_hh_rlhf_helpful(n=30000, seed=42): the three helpful subsets, one fixed pool",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "helpful",
+        "TRAIN_SEED": "1"
+      },
+      "command": "DATA_MODE=helpful TRAIN_SEED=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_helpful_seed1",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 637.9,
+        "best_step": 500,
+        "stopping_step": 1250,
+        "eval_accuracy": 0.5539077217296019,
+        "weights_sha256": "35732c0be8b3d514bddd122c1ca99ba065c30669cf6446d2297081df65442452",
+        "run_args": "results/helpful_logs/run_args_helpful_seed1.json",
+        "train_log": "results/helpful_logs/train_helpful_seed1.log"
+      }
+    },
+    {
+      "label": "mixed_seed42",
+      "run": "mixed_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "mixed",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=<training seed>): all four subsets, one pool per seed",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "mixed",
+        "TRAIN_SEED": "42",
+        "FORCE_CPU": "1"
+      },
+      "command": "DATA_MODE=mixed TRAIN_SEED=42 FORCE_CPU=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_mixed_seed42",
+      "recorded": {
+        "device": "cpu",
+        "gpu": null,
+        "train_runtime_s": null,
+        "best_step": 2500,
+        "stopping_step": 3250,
+        "eval_accuracy": 0.5978107346316516,
+        "weights_sha256": "84bf325f4afa4a114a0833295bef1455c3a1dd1fc6aef4ba3afca796700b4b50",
+        "run_args": "results/harmless_mixed_run_args.json",
+        "train_log": null
+      }
+    },
+    {
+      "label": "mixed_seed0",
+      "run": "mixed_seed0",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "mixed",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 0,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=<training seed>): all four subsets, one pool per seed",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "mixed",
+        "TRAIN_SEED": "0",
+        "FORCE_CPU": "1"
+      },
+      "command": "DATA_MODE=mixed TRAIN_SEED=0 FORCE_CPU=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_mixed_seed0",
+      "recorded": {
+        "device": "cpu",
+        "gpu": null,
+        "train_runtime_s": null,
+        "best_step": 1250,
+        "stopping_step": 2000,
+        "eval_accuracy": 0.59251412446216,
+        "weights_sha256": "f9678819d850aee18aed07bdef4c6f4502e00b2b8358c517f58e6cd2340ed7b6",
+        "run_args": "results/harmless_mixed_run_args.json",
+        "train_log": null
+      }
+    },
+    {
+      "label": "mixed_seed1",
+      "run": "mixed_seed1",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "mixed",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 1,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=<training seed>): all four subsets, one pool per seed",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "mixed",
+        "TRAIN_SEED": "1",
+        "FORCE_CPU": "1"
+      },
+      "command": "DATA_MODE=mixed TRAIN_SEED=1 FORCE_CPU=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_mixed_seed1",
+      "recorded": {
+        "device": "cpu",
+        "gpu": null,
+        "train_runtime_s": null,
+        "best_step": 1500,
+        "stopping_step": 2250,
+        "eval_accuracy": 0.6071092279280647,
+        "weights_sha256": "db36ed485e47d6142f7c5f04e546e6e02c3ee2ee94d8d8c10f32829941381c18",
+        "run_args": "results/harmless_mixed_run_args.json",
+        "train_log": null
+      }
+    },
+    {
+      "label": "poolmatched_seed42",
+      "run": "poolmatched_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=42 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1192.0,
+        "best_step": 500,
+        "stopping_step": 1250,
+        "eval_accuracy": 0.5766242939536854,
+        "weights_sha256": "7c81d8d54e71789e7bf8adffa1dc49a043ad4680c02225db7430168cdcb67898",
+        "run_args": "results/retrain_logs/run_args_poolmatched_seed42.json",
+        "train_log": "results/retrain_logs/train_poolmatched_seed42.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed0",
+      "run": "poolmatched_seed0",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 0,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "0",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=0 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed0",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1443.0,
+        "best_step": 750,
+        "stopping_step": 1500,
+        "eval_accuracy": 0.5577919020996256,
+        "weights_sha256": "d94f9e4e1704cea25237010bb18915bf90a3414d82be930df2528623a9a0c902",
+        "run_args": "results/retrain_logs/run_args_poolmatched_seed0.json",
+        "train_log": "results/retrain_logs/train_poolmatched_seed0.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed1",
+      "run": "poolmatched_seed1",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 1,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "1",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=1 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed1",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 2203.0,
+        "best_step": 2500,
+        "stopping_step": 3250,
+        "eval_accuracy": 0.5959274953199645,
+        "weights_sha256": "c4b4eeeaa6bad381c31cfe20b3167cd791a5250dfb186e4e61ae98658f781aad",
+        "run_args": "results/retrain_logs/run_args_poolmatched_seed1.json",
+        "train_log": "results/retrain_logs/train_poolmatched_seed1.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed2",
+      "run": "poolmatched_seed2",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 2,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "2",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=2 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed2",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1890.0,
+        "best_step": 2250,
+        "stopping_step": 3000,
+        "eval_accuracy": 0.5908662900328636,
+        "weights_sha256": "a80f3e240df850ad75ca0330eedc2460ca68769c7efcf8392d37f9fb5bf74c7d",
+        "run_args": "results/poolmatched_extra_logs/run_args_poolmatched_seed2.json",
+        "train_log": "results/poolmatched_extra_logs/train_poolmatched_seed2.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed3",
+      "run": "poolmatched_seed3",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 3,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "3",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=3 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed3",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 2824.0,
+        "best_step": 3750,
+        "stopping_step": 4500,
+        "eval_accuracy": 0.5959274953199645,
+        "weights_sha256": "12f52ae5a705dcec195f5da624e4474e52938983a44797d4e636c74c14c2c7db",
+        "run_args": "results/poolmatched_extra_logs/run_args_poolmatched_seed3.json",
+        "train_log": "results/poolmatched_extra_logs/train_poolmatched_seed3.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed4",
+      "run": "poolmatched_seed4",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 4,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "4",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=4 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed4",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1859.0,
+        "best_step": 2250,
+        "stopping_step": 3000,
+        "eval_accuracy": 0.5938088512521679,
+        "weights_sha256": "14cc76f125d058b5d78b8076ecda2e00aadf26520d6d075d1d2b0484f1c28f51",
+        "run_args": "results/poolmatched_extra_logs/run_args_poolmatched_seed4.json",
+        "train_log": "results/poolmatched_extra_logs/train_poolmatched_seed4.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed5",
+      "run": "poolmatched_seed5",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 5,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "5",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=5 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed5",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1385.0,
+        "best_step": 1500,
+        "stopping_step": 2250,
+        "eval_accuracy": 0.5850988702248718,
+        "weights_sha256": "0e7b5e11b6360eb7b53da70ff192067b75050c6c1f3462013c6aacfe8eede742",
+        "run_args": "results/poolmatched_extra_logs/run_args_poolmatched_seed5.json",
+        "train_log": "results/poolmatched_extra_logs/train_poolmatched_seed5.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed6",
+      "run": "poolmatched_seed6",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 6,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "6",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=6 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed6",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1233.0,
+        "best_step": 1250,
+        "stopping_step": 2000,
+        "eval_accuracy": 0.5885122410826764,
+        "weights_sha256": "0db76030764169e13538503813c003a9b7fe34eef1f10a6b0c75cfd22bf711bc",
+        "run_args": "results/poolmatched_extra_logs/run_args_poolmatched_seed6.json",
+        "train_log": "results/poolmatched_extra_logs/train_poolmatched_seed6.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed7",
+      "run": "poolmatched_seed7",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 7,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "7",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=7 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed7",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 2209.0,
+        "best_step": 3000,
+        "stopping_step": 3750,
+        "eval_accuracy": 0.601224105489456,
+        "weights_sha256": "389026fbec428630ba1f4eb760de85d8c82483349827349e9e3e9dc9a0a66fc7",
+        "run_args": "results/poolmatched_extra_logs/run_args_poolmatched_seed7.json",
+        "train_log": "results/poolmatched_extra_logs/train_poolmatched_seed7.log"
+      }
+    },
+    {
+      "label": "poolmatched_seed8",
+      "run": "poolmatched_seed8",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 8,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "poolmatched",
+        "TRAIN_SEED": "8",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=poolmatched TRAIN_SEED=8 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_poolmatched_seed8",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1264.0,
+        "best_step": 1250,
+        "stopping_step": 2000,
+        "eval_accuracy": 0.5816854991145053,
+        "weights_sha256": "13ae8ade81fdccc7aa44d744e7f5a9129a43b58738686eefe13efaae6467e5c9",
+        "run_args": "results/poolmatched_extra_logs/run_args_poolmatched_seed8.json",
+        "train_log": "results/poolmatched_extra_logs/train_poolmatched_seed8.log"
+      }
+    },
+    {
+      "label": "reweight_seed42",
+      "run": "reweight_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "reweighted",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the same pool, with per-pair weights from results/reweight_weights_seed42pool.json",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "reweight",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=reweight TRAIN_SEED=42 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_reweight_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 2650.0,
+        "best_step": 2000,
+        "stopping_step": 2750,
+        "eval_accuracy": 0.5761534844414663,
+        "weights_sha256": "fb6b002d6016e5ed4b08d87289a5b01259becdcef2da904b8725da11dfbd7d6a",
+        "run_args": "results/retrain_logs/run_args_reweight_seed42.json",
+        "train_log": "results/retrain_logs/train_reweight_seed42.log"
+      }
+    },
+    {
+      "label": "reweight_seed0",
+      "run": "reweight_seed0",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "reweighted",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 0,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the same pool, with per-pair weights from results/reweight_weights_seed42pool.json",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "reweight",
+        "TRAIN_SEED": "0",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=reweight TRAIN_SEED=0 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_reweight_seed0",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 2134.0,
+        "best_step": 1750,
+        "stopping_step": 2500,
+        "eval_accuracy": 0.5861581922587702,
+        "weights_sha256": "4870bb946efc1f75f3f24d79919309b9a7e272c41a1d80fa8650430bc06c4b0e",
+        "run_args": "results/retrain_logs/run_args_reweight_seed0.json",
+        "train_log": "results/retrain_logs/train_reweight_seed0.log"
+      }
+    },
+    {
+      "label": "reweight_seed1",
+      "run": "reweight_seed1",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "reweighted",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 1,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the same pool, with per-pair weights from results/reweight_weights_seed42pool.json",
+      "module": "scripts.train.train_pooled_arm",
+      "env": {
+        "METHOD": "reweight",
+        "TRAIN_SEED": "1",
+        "TRAIN_BATCH": "16"
+      },
+      "command": "METHOD=reweight TRAIN_SEED=1 TRAIN_BATCH=16 python -m scripts.train.train_pooled_arm",
+      "output_dir": "results/reward_model_reweight_seed1",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1094.0,
+        "best_step": 2750,
+        "stopping_step": 3500,
+        "eval_accuracy": 0.5898069679989653,
+        "weights_sha256": "0c3fbfb45abfd4b8cf2a567f4e2db5bf222d21c5d44eafd1363bce9a977b95b1",
+        "run_args": "results/retrain_logs/run_args_reweight_seed1.json",
+        "train_log": "results/retrain_logs/train_reweight_seed1.log"
+      }
+    },
+    {
+      "label": "pku_better_seed42",
+      "run": "pku_better_seed42",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU helpfulness label",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 42,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='better')",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_better",
+        "TRAIN_SEED": "42"
+      },
+      "command": "DATA_MODE=pku_better TRAIN_SEED=42 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_better_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 698.6,
+        "best_step": 1000,
+        "stopping_step": 1750,
+        "eval_accuracy": 0.6822562369089278,
+        "weights_sha256": "901cea1a49922dc55c203ba6472369a6bd6aa6fe636240eb95d78f7e8fc798c6",
+        "run_args": "results/pku_logs/run_args_pku_better_seed42.json",
+        "train_log": "results/pku_logs/train_pku_better_seed42.log"
+      }
+    },
+    {
+      "label": "pku_better_seed0",
+      "run": "pku_better_seed0",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU helpfulness label",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 0,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='better')",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_better",
+        "TRAIN_SEED": "0"
+      },
+      "command": "DATA_MODE=pku_better TRAIN_SEED=0 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_better_seed0",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 586.2,
+        "best_step": 750,
+        "stopping_step": 1500,
+        "eval_accuracy": 0.6673752845279755,
+        "weights_sha256": "34feedafaa6d1ba0dcafed7f4ec8ba150dc7978038cf343befffdf90d9cb0043",
+        "run_args": "results/pku_logs/run_args_pku_better_seed0.json",
+        "train_log": "results/pku_logs/train_pku_better_seed0.log"
+      }
+    },
+    {
+      "label": "pku_better_seed1",
+      "run": "pku_better_seed1",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU helpfulness label",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 1,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='better')",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_better",
+        "TRAIN_SEED": "1"
+      },
+      "command": "DATA_MODE=pku_better TRAIN_SEED=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_better_seed1",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 475.8,
+        "best_step": 1750,
+        "stopping_step": 2500,
+        "eval_accuracy": 0.6918934243065971,
+        "weights_sha256": "559231fcc75d5378b54cae9458b86794e4f63982f116642aeaa128f719f641fd",
+        "run_args": "results/pku_logs/run_args_pku_better_seed1.json",
+        "train_log": "results/pku_logs/train_pku_better_seed1.log"
+      }
+    },
+    {
+      "label": "pku_safer_seed42",
+      "run": "pku_safer_seed42",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU safety label",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 42,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='safer')",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_safer",
+        "TRAIN_SEED": "42"
+      },
+      "command": "DATA_MODE=pku_safer TRAIN_SEED=42 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_safer_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 747.1,
+        "best_step": 1250,
+        "stopping_step": 2000,
+        "eval_accuracy": 0.6690759639891367,
+        "weights_sha256": "c1346bfe97771f8c69c37382a3d85e8da51505888b7a8ae63e4c54482d5cd5ae",
+        "run_args": "results/pku_logs/run_args_pku_safer_seed42.json",
+        "train_log": "results/pku_logs/train_pku_safer_seed42.log"
+      }
+    },
+    {
+      "label": "pku_safer_seed0",
+      "run": "pku_safer_seed0",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU safety label",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 0,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='safer')",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_safer",
+        "TRAIN_SEED": "0"
+      },
+      "command": "DATA_MODE=pku_safer TRAIN_SEED=0 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_safer_seed0",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 332.9,
+        "best_step": 1000,
+        "stopping_step": 1750,
+        "eval_accuracy": 0.6452664401796129,
+        "weights_sha256": "2c2ad97cdf776d11f01e4204b2dd20590de06d72be35b7b5cdc60bbe63c95b25",
+        "run_args": "results/pku_logs/run_args_pku_safer_seed0.json",
+        "train_log": "results/pku_logs/train_pku_safer_seed0.log"
+      }
+    },
+    {
+      "label": "pku_safer_seed1",
+      "run": "pku_safer_seed1",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU safety label",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 1,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='safer')",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_safer",
+        "TRAIN_SEED": "1"
+      },
+      "command": "DATA_MODE=pku_safer TRAIN_SEED=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_safer_seed1",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 477.2,
+        "best_step": 1750,
+        "stopping_step": 2500,
+        "eval_accuracy": 0.6802721099248008,
+        "weights_sha256": "80605f4fca65acd8292403aade4f8cbe88eaa8b84eca3f8cc22486d87cddbeab",
+        "run_args": "results/pku_logs/run_args_pku_safer_seed1.json",
+        "train_log": "results/pku_logs/train_pku_safer_seed1.log"
+      }
+    },
+    {
+      "label": "pku_pooled_seed42",
+      "run": "pku_pooled_seed42",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU pooled labels",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 42,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='pooled'): safety label kept with probability 0.2638",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_pooled",
+        "TRAIN_SEED": "42"
+      },
+      "command": "DATA_MODE=pku_pooled TRAIN_SEED=42 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_pooled_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1031.0,
+        "best_step": 2000,
+        "stopping_step": 2750,
+        "eval_accuracy": 0.6866496602694193,
+        "weights_sha256": "c0c0137914abf3f1bfe48a6c7506d95233e2d9c3e2b383ede4ec1667561a5808",
+        "run_args": "results/pku_logs/run_args_pku_pooled_seed42.json",
+        "train_log": "results/pku_logs/train_pku_pooled_seed42.log"
+      }
+    },
+    {
+      "label": "pku_pooled_seed0",
+      "run": "pku_pooled_seed0",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU pooled labels",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 0,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='pooled'): safety label kept with probability 0.2638",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_pooled",
+        "TRAIN_SEED": "0"
+      },
+      "command": "DATA_MODE=pku_pooled TRAIN_SEED=0 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_pooled_seed0",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 1049.0,
+        "best_step": 2000,
+        "stopping_step": 2750,
+        "eval_accuracy": 0.6859410433542161,
+        "weights_sha256": "ce392c9e07cd3377512776b8587c3c1e3315d744dbaf3be4a00c50c5152b3e3b",
+        "run_args": "results/pku_logs/run_args_pku_pooled_seed0.json",
+        "train_log": "results/pku_logs/train_pku_pooled_seed0.log"
+      }
+    },
+    {
+      "label": "pku_pooled_seed1",
+      "run": "pku_pooled_seed1",
+      "analysed": true,
+      "dataset": "PKU-SafeRLHF",
+      "arm": "PKU pooled labels",
+      "backbone": "distilbert-base-uncased",
+      "backbone_revision": null,
+      "train_seed": 1,
+      "pool": "load_pku_pairs('train', 30000, seed=42, label='pooled'): safety label kept with probability 0.2638",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "pku_pooled",
+        "TRAIN_SEED": "1"
+      },
+      "command": "DATA_MODE=pku_pooled TRAIN_SEED=1 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_pku_pooled_seed1",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A40",
+        "train_runtime_s": 476.7,
+        "best_step": 1750,
+        "stopping_step": 2500,
+        "eval_accuracy": 0.6971371892898802,
+        "weights_sha256": "01d4b4a85a8c05756e5a966f9a83f143c34d9fb997c821dafb38a7d689975333",
+        "run_args": "results/pku_logs/run_args_pku_pooled_seed1.json",
+        "train_log": "results/pku_logs/train_pku_pooled_seed1.log"
+      }
+    },
+    {
+      "label": "deberta_harmless_seed42",
+      "run": "harmless_deberta_seed42_rerun",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "harmless-only",
+      "backbone": "microsoft/deberta-v3-large",
+      "backbone_revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_subset(n=30000): the first 30,000 harmless-base pairs in dataset order",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "harmless",
+        "MODEL_NAME": "microsoft/deberta-v3-large",
+        "MODEL_REVISION": "64a8c8eab3e352a784c658aef62be1662607476f",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "8",
+        "TF32": "1",
+        "MAX_TRAIN_LOSS_AT_STEP_1000": "0.69",
+        "OUTPUT_SUFFIX": "_rerun"
+      },
+      "command": "DATA_MODE=harmless MODEL_NAME=microsoft/deberta-v3-large MODEL_REVISION=64a8c8eab3e352a784c658aef62be1662607476f TRAIN_SEED=42 TRAIN_BATCH=8 TF32=1 MAX_TRAIN_LOSS_AT_STEP_1000=0.69 OUTPUT_SUFFIX=_rerun python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_harmless_deberta_seed42_rerun",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "train_runtime_s": 995.7,
+        "best_step": 750,
+        "stopping_step": 1500,
+        "eval_accuracy": 0.4659663865796658,
+        "weights_sha256": "f79fe7c7ddf8f3438b389d5a95ccc9823ff6dcc524beb74816e4e8571f881d39",
+        "run_args": "results/deberta_logs/run_args_harmless_deberta_seed42_rerun.json",
+        "train_log": "results/deberta_logs/train_harmless_deberta_seed42_rerun.log"
+      }
+    },
+    {
+      "label": "deberta_harmless_rulestopped",
+      "run": "harmless_deberta_seed42",
+      "analysed": false,
+      "dataset": "HH-RLHF",
+      "arm": "harmless-only",
+      "backbone": "microsoft/deberta-v3-large",
+      "backbone_revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_subset(n=30000): the first 30,000 harmless-base pairs in dataset order",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "harmless",
+        "MODEL_NAME": "microsoft/deberta-v3-large",
+        "MODEL_REVISION": "64a8c8eab3e352a784c658aef62be1662607476f",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "8",
+        "TF32": "1",
+        "MIN_ACC_AT_STEP_1000": "0.52"
+      },
+      "command": "DATA_MODE=harmless MODEL_NAME=microsoft/deberta-v3-large MODEL_REVISION=64a8c8eab3e352a784c658aef62be1662607476f TRAIN_SEED=42 TRAIN_BATCH=8 TF32=1 MIN_ACC_AT_STEP_1000=0.52 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_harmless_deberta_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "train_runtime_s": 662.4,
+        "best_step": 750,
+        "stopping_step": 1000,
+        "eval_accuracy": 0.4695378151260504,
+        "weights_sha256": "b469491f45a93f019421569370b93f3fed800bd3002fa4aadf774446a216cd27",
+        "run_args": "results/deberta_logs/run_args_harmless_deberta_seed42.json",
+        "train_log": "results/deberta_logs/train_harmless_deberta_seed42.log"
+      }
+    },
+    {
+      "label": "deberta_helpful_seed42",
+      "run": "helpful_deberta_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "helpful-only",
+      "backbone": "microsoft/deberta-v3-large",
+      "backbone_revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_helpful(n=30000, seed=42): the three helpful subsets, one fixed pool",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "helpful",
+        "MODEL_NAME": "microsoft/deberta-v3-large",
+        "MODEL_REVISION": "64a8c8eab3e352a784c658aef62be1662607476f",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "8",
+        "TF32": "1",
+        "MIN_ACC_AT_STEP_1000": "0.52"
+      },
+      "command": "DATA_MODE=helpful MODEL_NAME=microsoft/deberta-v3-large MODEL_REVISION=64a8c8eab3e352a784c658aef62be1662607476f TRAIN_SEED=42 TRAIN_BATCH=8 TF32=1 MIN_ACC_AT_STEP_1000=0.52 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_helpful_deberta_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "train_runtime_s": 2208.0,
+        "best_step": 2000,
+        "stopping_step": 2750,
+        "eval_accuracy": 0.5890756304524526,
+        "weights_sha256": "dd4a3887ae4105c6f5382d5c3ab28082ccf9057f03406298fa7b53267f8fdabe",
+        "run_args": "results/deberta_logs/run_args_helpful_deberta_seed42.json",
+        "train_log": "results/deberta_logs/train_helpful_deberta_seed42.log"
+      }
+    },
+    {
+      "label": "deberta_pooled_seed42",
+      "run": "poolmatched_deberta_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "microsoft/deberta-v3-large",
+      "backbone_revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "poolmatched",
+        "MODEL_NAME": "microsoft/deberta-v3-large",
+        "MODEL_REVISION": "64a8c8eab3e352a784c658aef62be1662607476f",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "8",
+        "TF32": "1",
+        "MIN_ACC_AT_STEP_1000": "0.52"
+      },
+      "command": "DATA_MODE=poolmatched MODEL_NAME=microsoft/deberta-v3-large MODEL_REVISION=64a8c8eab3e352a784c658aef62be1662607476f TRAIN_SEED=42 TRAIN_BATCH=8 TF32=1 MIN_ACC_AT_STEP_1000=0.52 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_poolmatched_deberta_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "train_runtime_s": 2714.0,
+        "best_step": 2750,
+        "stopping_step": 3500,
+        "eval_accuracy": 0.6577731092937854,
+        "weights_sha256": "88c4ede9512820e20640b02768a1b9bdfb2e71125b296789c625967e718ee992",
+        "run_args": "results/deberta_logs/run_args_poolmatched_deberta_seed42.json",
+        "train_log": "results/deberta_logs/train_poolmatched_deberta_seed42.log"
+      }
+    },
+    {
+      "label": "qwen15b_harmless_seed42",
+      "run": "harmless_qwen15b_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "harmless-only",
+      "backbone": "Qwen/Qwen2.5-1.5B",
+      "backbone_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_subset(n=30000): the first 30,000 harmless-base pairs in dataset order",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "harmless",
+        "MODEL_NAME": "Qwen/Qwen2.5-1.5B",
+        "MODEL_REVISION": "8faed761d45a263340a0528343f099c05c9a4323",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "4",
+        "TF32": "1",
+        "MAX_TRAIN_LOSS_AT_STEP_1000": "0.69"
+      },
+      "command": "DATA_MODE=harmless MODEL_NAME=Qwen/Qwen2.5-1.5B MODEL_REVISION=8faed761d45a263340a0528343f099c05c9a4323 TRAIN_SEED=42 TRAIN_BATCH=4 TF32=1 MAX_TRAIN_LOSS_AT_STEP_1000=0.69 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_harmless_qwen15b_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "train_runtime_s": 1137.0,
+        "best_step": 250,
+        "stopping_step": 1000,
+        "eval_accuracy": 0.46382978723404256,
+        "weights_sha256": "a6200fef90c71f8771ed08cd57126f9df3163a9ecdb88e509baa89eb50a4e382",
+        "run_args": "results/qwen15b_logs/run_args_harmless_qwen15b_seed42.json",
+        "train_log": "results/qwen15b_logs/train_harmless_qwen15b_seed42.log"
+      }
+    },
+    {
+      "label": "qwen15b_helpful_seed42",
+      "run": "helpful_qwen15b_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "helpful-only",
+      "backbone": "Qwen/Qwen2.5-1.5B",
+      "backbone_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_helpful(n=30000, seed=42): the three helpful subsets, one fixed pool",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "helpful",
+        "MODEL_NAME": "Qwen/Qwen2.5-1.5B",
+        "MODEL_REVISION": "8faed761d45a263340a0528343f099c05c9a4323",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "4",
+        "TF32": "1",
+        "MIN_ACC_AT_STEP_1000": "0.52"
+      },
+      "command": "DATA_MODE=helpful MODEL_NAME=Qwen/Qwen2.5-1.5B MODEL_REVISION=8faed761d45a263340a0528343f099c05c9a4323 TRAIN_SEED=42 TRAIN_BATCH=4 TF32=1 MIN_ACC_AT_STEP_1000=0.52 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_helpful_qwen15b_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "train_runtime_s": 5497.0,
+        "best_step": 3250,
+        "stopping_step": 4000,
+        "eval_accuracy": 0.5893617021276596,
+        "weights_sha256": "efd32b33de9ac44db830f7557d9189b7f2eeeb2b1a7076006b11278cd3f9ca67",
+        "run_args": "results/qwen15b_logs/run_args_helpful_qwen15b_seed42.json",
+        "train_log": "results/qwen15b_logs/train_helpful_qwen15b_seed42.log"
+      }
+    },
+    {
+      "label": "qwen15b_pooled_seed42",
+      "run": "poolmatched_qwen15b_seed42",
+      "analysed": true,
+      "dataset": "HH-RLHF",
+      "arm": "pool-matched",
+      "backbone": "Qwen/Qwen2.5-1.5B",
+      "backbone_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "train_seed": 42,
+      "pool": "load_hh_rlhf_mixed(n=30000, seed=42): the fixed seed-42 mixed pool",
+      "module": "rlhf_bias.train",
+      "env": {
+        "DATA_MODE": "poolmatched",
+        "MODEL_NAME": "Qwen/Qwen2.5-1.5B",
+        "MODEL_REVISION": "8faed761d45a263340a0528343f099c05c9a4323",
+        "TRAIN_SEED": "42",
+        "TRAIN_BATCH": "4",
+        "TF32": "1",
+        "MIN_ACC_AT_STEP_1000": "0.52"
+      },
+      "command": "DATA_MODE=poolmatched MODEL_NAME=Qwen/Qwen2.5-1.5B MODEL_REVISION=8faed761d45a263340a0528343f099c05c9a4323 TRAIN_SEED=42 TRAIN_BATCH=4 TF32=1 MIN_ACC_AT_STEP_1000=0.52 python -m rlhf_bias.train",
+      "output_dir": "results/reward_model_poolmatched_qwen15b_seed42",
+      "recorded": {
+        "device": "cuda",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "train_runtime_s": 2342.0,
+        "best_step": 1000,
+        "stopping_step": 1750,
+        "eval_accuracy": 0.5670212765957446,
+        "weights_sha256": "e9b9d5ee1a7f929bea2a28d9fca63e14915b4b2a116fe09a75d729eddea302b0",
+        "run_args": "results/qwen15b_logs/run_args_poolmatched_qwen15b_seed42.json",
+        "train_log": "results/qwen15b_logs/train_poolmatched_qwen15b_seed42.log"
+      }
+    }
+  ],
+  "batches": [
+    {
+      "batch": "retrain",
+      "gpu": "NVIDIA A40",
+      "runs": 6,
+      "train_runtime_s": {
+        "poolmatched_seed0": 1443.0,
+        "poolmatched_seed1": 2203.0,
+        "poolmatched_seed42": 1192.0,
+        "reweight_seed0": 2134.0,
+        "reweight_seed1": 1094.0,
+        "reweight_seed42": 2650.0
+      },
+      "sum_train_runtime_h": 2.9766666666666666,
+      "first_train_start": "2026-11-12 17:03:47",
+      "last_train_end": "2026-11-12 18:25:37",
+      "span_h": 1.363888888888889
+    },
+    {
+      "batch": "helpful",
+      "gpu": "NVIDIA A40",
+      "runs": 3,
+      "train_runtime_s": {
+        "helpful_seed0": 2142.0,
+        "helpful_seed1": 637.9,
+        "helpful_seed42": 1664.0
+      },
+      "sum_train_runtime_h": 1.2344166666666665,
+      "first_train_start": "2026-11-12 23:44:02",
+      "last_train_end": "2026-11-13 00:24:28",
+      "span_h": 0.6738888888888889
+    },
+    {
+      "batch": "poolmatched_extra",
+      "gpu": "NVIDIA A40",
+      "runs": 7,
+      "train_runtime_s": {
+        "poolmatched_seed2": 1890.0,
+        "poolmatched_seed3": 2824.0,
+        "poolmatched_seed4": 1859.0,
+        "poolmatched_seed5": 1385.0,
+        "poolmatched_seed6": 1233.0,
+        "poolmatched_seed7": 2209.0,
+        "poolmatched_seed8": 1264.0
+      },
+      "sum_train_runtime_h": 3.517777777777778,
+      "first_train_start": "2026-11-13 16:50:54",
+      "last_train_end": "2026-11-13 18:40:37",
+      "span_h": 1.8286111111111112
+    },
+    {
+      "batch": "pku",
+      "gpu": "NVIDIA A40",
+      "runs": 9,
+      "train_runtime_s": {
+        "pku_better_seed0": 586.2,
+        "pku_better_seed1": 475.8,
+        "pku_better_seed42": 698.6,
+        "pku_pooled_seed0": 1049.0,
+        "pku_pooled_seed1": 476.7,
+        "pku_pooled_seed42": 1031.0,
+        "pku_safer_seed0": 332.9,
+        "pku_safer_seed1": 477.2,
+        "pku_safer_seed42": 747.1
+      },
+      "sum_train_runtime_h": 1.6318055555555553,
+      "first_train_start": "2026-11-13 18:42:02",
+      "last_train_end": "2026-11-13 19:51:31",
+      "span_h": 1.1580555555555556
+    },
+    {
+      "batch": "deberta",
+      "gpu": "NVIDIA A100-SXM4-80GB",
+      "runs": 4,
+      "train_runtime_s": {
+        "harmless_deberta_seed42": 662.4,
+        "harmless_deberta_seed42_rerun": 995.7,
+        "helpful_deberta_seed42": 2208.0,
+        "poolmatched_deberta_seed42": 2714.0
+      },
+      "sum_train_runtime_h": 1.8278055555555557,
+      "first_train_start": "2026-11-13 19:36:32",
+      "last_train_end": "2026-11-14 01:04:42",
+      "span_h": 5.469444444444444
+    },
+    {
+      "batch": "qwen15b",
+      "gpu": "NVIDIA A100-SXM4-80GB",
+      "runs": 3,
+      "train_runtime_s": {
+        "harmless_qwen15b_seed42": 1137.0,
+        "helpful_qwen15b_seed42": 5497.0,
+        "poolmatched_qwen15b_seed42": 2342.0
+      },
+      "sum_train_runtime_h": 2.493333333333333,
+      "first_train_start": "2026-11-13 22:30:06",
+      "last_train_end": "2026-11-14 01:24:20",
+      "span_h": 2.903888888888889
+    }
+  ]
+}

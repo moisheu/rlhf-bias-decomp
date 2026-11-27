@@ -15,6 +15,7 @@ SUBSET_COLUMNS = ["helpful-base", "helpful-rejection-sampled", "helpful-online",
 # The first DeBERTa harmless run was stopped by an early rule and is not analysed.
 # Its rerun is the harmless judge of that backbone.
 RUN_ARGS_NOT_ANALYSED = {"run_args_harmless_deberta_seed42.json"}
+TRAINING_BATCHES = ["retrain", "helpful", "poolmatched_extra", "pku", "deberta", "qwen15b"]
 BACKBONE_NAMES = {
     "distilbert-base-uncased": "DistilBERT",
     "microsoft/deberta-v3-large": "DeBERTa-v3-large",
@@ -82,7 +83,8 @@ def table1():
 def training_runs():
     """One record per trained judge the paper analyses (37), from the recorded run arguments."""
     runs = []
-    for path in sorted(glob.glob(os.path.join(RESULTS, "*_logs", "run_args_*.json"))):
+    paths = [p for b in TRAINING_BATCHES for p in sorted(glob.glob(os.path.join(RESULTS, f"{b}_logs", "run_args_*.json")))]
+    for path in paths:
         if os.path.basename(path) in RUN_ARGS_NOT_ANALYSED:
             continue
         with open(path) as f:

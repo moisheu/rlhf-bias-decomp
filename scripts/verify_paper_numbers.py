@@ -398,7 +398,7 @@ def main():
 
     S = "Setup"
     row(S, "pairs drawn per pool", "30,000", f"{len(tags):,}", "results/mixed_pool_subset_tags_seed42.json")
-    row(S, "pool size in every run's arguments", "30,000", ", ".join(sorted({f'{r_["n_train"]:,}' for r_ in map(_n_train, glob.glob('results/*_logs/run_args_*.json'))})),
+    row(S, "pool size in every run's arguments", "30,000", ", ".join(sorted({f'{r_["n_train"]:,}' for r_ in map(_n_train, (p_ for b_ in pt.TRAINING_BATCHES for p_ in glob.glob(f'results/{b_}_logs/run_args_*.json')))})),
         "results/*_logs/run_args_*.json")
     row(S, "harmless raters' share of the seed-42 pool", "26.4%", p1(pool_share), "results/mixed_pool_subset_tags_seed42.json")
     row(S, "test pairs sampled", "1,000", f"{W['eval']['n_pairs'] + W['eval']['n_dropped']:,}", src_w)

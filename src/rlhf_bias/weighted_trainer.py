@@ -63,7 +63,7 @@ class Phase3RewardTrainer(RewardTrainer):
 
         weight = inputs.pop("weight", None)
 
-        # One-time debug-batch check (spec: confirm `weight` reaches compute_loss).
+        # One-time debug-batch check: confirm `weight` reaches compute_loss.
         if not self._debug_printed and mode == "train":
             keys = sorted(k for k in inputs if k != "use_cache")
             wshape = tuple(weight.shape) if weight is not None else None
