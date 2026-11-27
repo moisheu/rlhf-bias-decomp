@@ -1,0 +1,18 @@
+# Analysis environment (CPU).
+# Versions used to produce the committed results on macOS arm64 with Python 3.11.8.
+# On Linux, install the CPU build of torch first:
+#   pip install torch==2.12.0 --index-url https://download.pytorch.org/whl/cpu
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.0.3
+matplotlib==3.11.2
+statsmodels==0.14.6
+torch==2.12.0
+transformers==5.9.0
+datasets==4.8.5
+tokenizers==0.22.2
+safetensors==0.7.0
+huggingface_hub==1.16.1
+# Tokenizer dependencies of the DeBERTa-v3-large judges (needed only to score them).
+sentencepiece==0.2.3
+protobuf==7.36.2

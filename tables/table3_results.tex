@@ -1,0 +1,21 @@
+\begin{tabular}{lcp{0.6\linewidth}}
+\toprule
+Analysis & No. & Result \\
+\midrule
+Within-pair length & 1 & Longer answer wins 59.2\%. Seed 1 CI lower bound 0.123, untrained range up to 0.133. \\
+Within-pair length & 2 & Within-pair r -0.487, -0.378, -0.329 (seeds 42, 0, 1). \\
+Within-pair length & 3 & Keeps 41\% (within-pair r 0.149 vs 0.365). \\
+Within-pair length & 4 & Longer answer wins by subset (mixed): helpful-base 70\%, helpful-rejection-sampled 61\%, helpful-online 48\%, harmless-base 50\%. \\
+Group conflicts & 1 & 35\% on harmless-type, 85\% on helpful-type conflicts. \\
+Group conflicts & 2 & Persists for no arm. Single-seed exceptions: -0.26 (mixed, seed 1, harmless-type), +0.20 (pool-matched, seed 42, helpful-type), -0.23 (reweighted, seed 42, helpful-type). \\
+Group conflicts & 3 & 13.8 points. \\
+Seeds and PKU-SafeRLHF & 1 & 25.0\%. \\
+Seeds and PKU-SafeRLHF & 2 & 56.9\% (helpfulness-only 60.3\%, safety-only 44.8\%). \\
+Seeds and PKU-SafeRLHF & 3 & No length effect persists. \\
+Refusals & 1 & Persists for no arm, question type or seed. 22 one-refusal pairs on helpful-type questions. \\
+Refusals & 2 & Seed 1 CI lower bound 0.534, untrained range max 0.540. \\
+Refusals & 3 & Longer answer wins 0.33 to 0.37. CIs exclude the untrained range on seeds 42 and 0. \\
+Larger backbones & 1 & 0.169 [0.107, 0.232]. \\
+Larger backbones & 2 & 0.532 [0.452, 0.614]. \\
+\bottomrule
+\end{tabular}

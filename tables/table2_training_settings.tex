@@ -1,0 +1,16 @@
+\begin{tabular}{lp{0.6\linewidth}}
+\toprule
+Setting & Value \\
+\midrule
+Backbones & DistilBERT, DeBERTa-v3-large (435M), Qwen2.5-1.5B \\
+Loss & Bradley-Terry (TRL RewardTrainer) \\
+Optimizer & adamw\_torch\_fused, weight decay 0 \\
+Learning rate & 1e-05, linear decay, warmup steps 0 \\
+Effective batch & 16 (DistilBERT 16x1, DeBERTa-v3-large 8x2, Qwen2.5-1.5B 4x4) \\
+Epochs & up to 3 \\
+Early stopping & eval accuracy every 250 steps, patience 3 \\
+Max length & 512 tokens, each model's own tokenizer \\
+Precision & fp32 weights, bf16 False, fp16 False, TF32 matmuls True for DeBERTa and Qwen \\
+Seeds & 42, 0, 1 per pool. 42 and 0-8 for pool-matched. 42 for DeBERTa and Qwen \\
+\bottomrule
+\end{tabular}

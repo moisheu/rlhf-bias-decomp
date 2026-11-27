@@ -1,0 +1,17 @@
+# Training environment (GPU).
+# Versions recorded by the training runs in results/*_logs/environment.txt:
+# Python 3.12.3, CUDA 12.8, on NVIDIA A40 and A100 80GB.
+# torch came with the machine image. To install it:
+#   pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+torch==2.8.0
+transformers==5.9.0
+trl==1.5.0
+datasets==4.8.5
+accelerate==1.13.0
+scipy==1.17.1
+numpy==2.4.6
+tokenizers==0.22.2
+safetensors==0.8.0
+# Tokenizer dependencies of the DeBERTa-v3-large runs.
+sentencepiece==0.2.3
+protobuf==7.36.2

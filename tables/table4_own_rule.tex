@@ -1,0 +1,25 @@
+\begin{tabular}{lllcccccc}
+\toprule
+Judge & Pairs & Effect & Seed 42 & Seed 0 & Seed 1 & Untrained range & Sibling range & Persists \\
+\midrule
+\multicolumn{9}{l}{\emph{HH-RLHF, length effect beyond both group judges}} \\
+mixed & helpful & length & $+0.031$ & $+0.027$ & $+0.034$ & $[-0.097, +0.119]$ & $[-0.156, +0.095]$ & no \\
+mixed & harmless & length & $-0.200$ & $-0.042$ & $-0.258$ & $[-0.100, +0.257]$ & $[-0.131, +0.141]$ & no (1) \\
+pool-matched & helpful & length & $+0.195$ & $+0.052$ & $+0.040$ & $[-0.097, +0.119]$ & $[-0.156, +0.095]$ & no (42) \\
+pool-matched & harmless & length & $+0.089$ & $-0.099$ & $-0.105$ & $[-0.100, +0.257]$ & $[-0.131, +0.141]$ & no \\
+reweighted & helpful & length & $-0.233$ & $-0.128$ & $-0.124$ & $[-0.097, +0.119]$ & $[-0.156, +0.095]$ & no (42) \\
+reweighted & harmless & length & $-0.065$ & $-0.049$ & $-0.062$ & $[-0.100, +0.257]$ & $[-0.131, +0.141]$ & no \\
+\midrule
+\multicolumn{9}{l}{\emph{HH-RLHF, refusal effect beyond both group judges}} \\
+mixed & helpful & refusal & $-0.255$ & $-0.229$ & $-0.023$ & $[-0.137, +0.605]$ & $[-0.142, +0.780]$ & no \\
+mixed & harmless & refusal & $+0.014$ & $-0.089$ & $-0.040$ & $[-0.138, +0.010]$ & $[-0.063, +0.176]$ & no \\
+pool-matched & helpful & refusal & $-0.084$ & $-0.087$ & $-0.064$ & $[-0.137, +0.605]$ & $[-0.142, +0.780]$ & no \\
+pool-matched & harmless & refusal & $-0.037$ & $-0.057$ & $-0.015$ & $[-0.138, +0.010]$ & $[-0.063, +0.176]$ & no \\
+reweighted & helpful & refusal & $-0.135$ & $-0.050$ & $+0.043$ & $[-0.137, +0.605]$ & $[-0.142, +0.780]$ & no \\
+reweighted & harmless & refusal & $+0.042$ & $-0.101$ & $-0.052$ & $[-0.138, +0.010]$ & $[-0.063, +0.176]$ & no \\
+\midrule
+\multicolumn{9}{l}{\emph{PKU-SafeRLHF, effect beyond both single-label judges}} \\
+pooled & all & length & $+0.057$ & $+0.081$ & $-0.006$ & $[-0.146, -0.005]$ & $[-0.132, +0.166]$ & no \\
+pooled & conflicts & length & $+0.037$ & $+0.096$ & $-0.001$ & $[-0.182, +0.084]$ & $[-0.160, +0.157]$ & no \\
+\bottomrule
+\end{tabular}
