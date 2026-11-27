@@ -1,0 +1,21 @@
+# legacy
+
+Earlier work that the within-pair and group-conflict analyses do not use. It is kept as a
+record and is not maintained.
+
+| Folder | Contents |
+| --- | --- |
+| `dpo/` | Downstream DPO experiments on GPT-2: data preparation, relabeling with a reward model, SFT and DPO training, generation and a summary. `dpo/results/` holds the summary and the two label masks. |
+| `phase3_arms/` | Runner and summary scripts for an earlier set of correction arms (reweighting, symmetric loss, both combined). Those checkpoints no longer exist. `phase3_arms/results/` holds their recorded length correlations. |
+| `figures/` | Two earlier figures and the scripts that draw them from results files. |
+| `results/` | Summaries of a framing probe and of a position-bias probe on SHP. |
+| `notebooks/` | Exploration and Colab runner notebooks, stored without outputs. |
+
+Notes for anyone running this code:
+
+- Python modules import the current package (`rlhf_bias`) and compile. They have not been
+  rerun since the move.
+- Shell scripts and notebooks still refer to the earlier layout (`experiments/`, `src/`) and
+  to earlier branch names. They will not run unchanged.
+- The DPO scripts read and write under `results/phase4/`. That folder is not tracked, and
+  `dpo/build_phase4_data.py` rebuilds its inputs from HH-RLHF.
