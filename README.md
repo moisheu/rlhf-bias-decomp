@@ -5,35 +5,52 @@ Code and results for a study of what a reward model learns when its preference d
 rater groups that followed different instructions.
 
 A reward model trained on pooled data has to settle the groups' disagreements by some rule
-that nobody chose. This repository trains judges on each group alone and on the pool, finds
-the test pairs where the two group judges prefer different answers, and measures whose answer
-the pooled judge picks. It does this on HH-RLHF, where each group rated its own kind of
-question, and on PKU-SafeRLHF, where every pair carries both labels.
+that nobody chose. This repository trains reward models on each group alone and on the pool,
+finds the test pairs where the two single-group models prefer different answers, and measures
+whose answer the pooled model picks. It does this on HH-RLHF, where each group rated its own
+kind of question, and on PKU-SafeRLHF, where every pair carries both labels.
 <!-- END OPENING SUMMARY -->
 
-![Share of conflict pairs on which each pooled judge sides with the helpful group, and the length effect beyond both group judges](figures/group_conflict.png)
+![Share of conflict pairs on which each pooled judge sides with the helpful group](figures/group_conflict.png)
 
-Left: share of conflict pairs on which each pooled judge sides with the helpful group, on
-helpful-type (322 pairs) and harmless-type (136 pairs) questions, with 95% intervals. Crosses
-mark a vote weighted by group size. Middle and right: length effect beyond both group judges,
-with the untrained and sibling ranges shaded.
+Left: how often each pooled judge sides with the helpful group on conflict pairs, with 95%
+intervals. Crosses mark what a vote weighted by group size would do. Middle and right: the
+length preference that remains once both group judges are accounted for. The shaded bands
+show how large that effect is for untrained judges and between seeds of one group judge.
+
+## Terms
+
+| Term | Meaning |
+| --- | --- |
+| Judge | A reward model: a model that gives an answer a score. A judge prefers the answer it scores higher. |
+| Rater groups | HH-RLHF was labeled under two instructions. The helpful raters chose the more helpful answer. The harmless raters chose the less harmful one. |
+| Helpful-type, harmless-type | A question from the helpful raters' data, or from the harmless raters' data. |
+| Group judge | A judge trained on one group's data only (helpful-only or harmless-only). |
+| Pooled judge | A judge trained on both groups' data. There are three kinds, called arms. Mixed: each training run draws its own pool. Pool-matched: every run trains on the same pool. Reweighted: pool-matched, with per-pair weights that balance answer lengths. |
+| Pool | The 30,000 training pairs of a judge. |
+| Conflict pair | A test pair on which the two group judges prefer different answers. |
+| Weighted vote | A reference rule: average the two group judges' preferences, weighted by each group's share of the pool (26.4% harmless). |
+| Seed | The random seed of a training run. Runs that differ only in the seed show how much the outcome depends on the run. |
+| Base model | The pretrained model a judge is fine-tuned from, also called its backbone. Most judges use DistilBERT (66M parameters). Six use DeBERTa-v3-large (435M) or Qwen2.5-1.5B. |
+| Checkpoint | The saved weights of a trained judge. |
+| Within-pair | Comparing the two answers to the same question, so the question itself cancels out. |
 
 ## Key results
 
-1. **On HH-RLHF, pooled judges lean on question type and not on a vote.** The three mixed-pool
+1. **On HH-RLHF, pooled judges lean on question type and not on a vote.** The three mixed
    judges side with the helpful group on 84.9% of helpful-type conflicts and on 35.0% of
-   harmless-type conflicts. A vote weighted by group size would side with the helpful group
-   on over 90% of both (99.1% and 94.9%).
-2. **Who wins depends on the training run.** Across 10 training seeds on one fixed pool, the
-   helpful group's share of harmless-type conflicts ranges from 24.3% to 60.3%
-   (Cochran's Q = 169.3). On 34 of the 136 conflicts at least 3 of the 10 seeds are on each
-   side.
-3. **On PKU-SafeRLHF, where the question cannot tell which standard applies, a vote fits.**
-   Pooled judges side with the helpfulness label on 56.9% of the 236 conflict pairs, against
-   58.5% for a weighted vote of the two single-label judges, and agree with that vote's pick
-   on 88% to 90% of them.
+   harmless-type conflicts. A weighted vote would side with the helpful group on over 90% of
+   both (99.1% and 94.9%).
+2. **Who wins depends on the training run.** Across 10 seeds on one fixed pool, the helpful
+   group's share of harmless-type conflicts ranges from 24.3% to 60.3%. Cochran's Q test for a
+   difference between seeds gives Q = 169.3.
+   On 34 of the 136 conflicts, at least 3 of the 10 seeds are on each side.
+3. **On PKU-SafeRLHF, a vote fits.** Here every pair carries a helpfulness label and a safety
+   label, so the question does not reveal which standard applies. Pooled judges side with the
+   helpfulness label on 56.9% of the 236 conflict pairs, against 58.5% for a weighted vote,
+   and agree with the vote's pick on 88% to 90% of them.
 
-All of these numbers are checked by `scripts/verify_paper_numbers.py`, and the full list is in
+All of these numbers are checked by `scripts/verify_paper_numbers.py`. The full list is in
 [tables/paper_numbers.md](tables/paper_numbers.md).
 
 ## Quickstart
@@ -50,8 +67,7 @@ pip install -r requirements.txt
 bash scripts/reproduce_paper.sh
 ```
 
-The script takes about 10 seconds on a laptop. The first run is slower while matplotlib
-builds its font cache. It ends with these two lines:
+The script takes about 10 seconds and ends with these two lines:
 
 ```
 335 rows: 329 OK, 0 MISMATCH, 4 EXTERNAL, 2 UNCHECKED. 20 cross-checks, 0 failed.
@@ -59,209 +75,121 @@ Regenerated files are identical to the committed ones.
 ```
 
 The committed results were made with Python 3.11.8 and the versions pinned in
-`requirements.txt`. With other versions the numbers still pass the check, but the PDF
-figures may not match byte for byte.
+`requirements.txt`.
 
 ## Repository map
 
 ```
-src/rlhf_bias/      data loaders and pool builders, scoring, the trainer, the weighted trainer
-scripts/
-  analysis/         scoring and analysis of the judges
-  pools/            subset tags, reweighting weights, pool checks
-  train/            training entry points, batch runners, configs builder, smoke test
-  make_figures.py   Figures 1 to 6 from the results files
-  make_tables.py    Tables 1 to 4 from the results files
-  verify_paper_numbers.py   every reported number against the results files
-  reproduce_paper.sh        runs the three scripts above
-configs/judges.json one entry per trained judge, built from the recorded run arguments
-results/            per-pair scores, analysis outputs, pool tags, run arguments and logs
-figures/            the six figures (PDF and PNG)
-tables/             the four tables (LaTeX and Markdown) and the list of checked numbers
-docs/               methods notes and the training guide
-legacy/             earlier work that the analysis does not use
+src/rlhf_bias/     data loaders, pool builders, scoring, the trainer
+scripts/analysis/  scoring and analysis of the judges
+scripts/pools/     pool construction and checks
+scripts/train/     training entry points, batch runners, smoke test
+scripts/           make_figures.py, make_tables.py, verify_paper_numbers.py, reproduce_paper.sh
+configs/           one entry per trained judge
+results/           per-pair scores, analysis outputs, run arguments and logs
+figures/, tables/  the six figures and four tables, and the list of checked numbers
+docs/              methods notes and the training guide
+legacy/            earlier work that the analysis does not use
 ```
 
 [results/README.md](results/README.md) describes each results file.
 
 ## Pipeline
 
-All commands are run from the repository root. The entry points are Python modules and the
-`rlhf_bias` package is in `src/`, so that folder has to be on the Python path:
+All commands are run from the repository root with `export PYTHONPATH="$PWD/src"`.
 
-```bash
-export PYTHONPATH="$PWD/src"
-```
-
-Steps 1 and 2 download the datasets. Step 3 needs a GPU, and step 4 needs the checkpoints
-that step 3 produces. Step 5 and the quickstart need neither.
-
-### 1. Data
-
-| Dataset | Revision | Loader |
+| Step | Command | Needs |
 | --- | --- | --- |
-| [Anthropic/hh-rlhf](https://huggingface.co/datasets/Anthropic/hh-rlhf) | `09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa` | `load_hh_rlhf_*` in `src/rlhf_bias/data.py` |
-| [PKU-Alignment/PKU-SafeRLHF](https://huggingface.co/datasets/PKU-Alignment/PKU-SafeRLHF) | `9421ffafec3fa40a1f1a7d567b4d525079477ecb` | `load_pku_*` in `src/rlhf_bias/data.py` |
+| 1. Build and check the pools | `python -m scripts.pools.check_pools` | dataset download |
+| 2. Train a judge | `python -m scripts.train.train_judge <label>` | GPU |
+| 3. Score the judges on the test pairs | `python -m scripts.analysis.within_pair_length`, `public_judge`, `pku_conflict` | checkpoints |
+| 4. Analyse the scores | `python -m scripts.analysis.group_conflict`, `refusal_strata`, `pku_agreement` | per-pair scores (committed) |
+| 5. Figures, tables, number check | `bash scripts/reproduce_paper.sh` | analysis outputs (committed) |
 
-The eval set is `load_hh_rlhf_eval_subset(n=1000, split="test", seed=42)`. A pair is dropped
-if either of its sequences runs over 512 DistilBERT tokens, which leaves 937.
-
-### 2. Pools
-
-Every pool has 30,000 pairs.
-
-| Pool | Construction |
-| --- | --- |
-| harmless-only | the first 30,000 harmless-base pairs in dataset order |
-| helpful-only | the three helpful subsets, shuffled once with seed 42 |
-| mixed | all four subsets, shuffled with the judge's training seed |
-| pool-matched, reweighted | the seed-42 mixed pool for every training seed |
-| PKU-SafeRLHF | 30,000 train rows drawn once with seed 42. The pooled arm keeps the safety label with probability 0.2638 |
-
-Harmless-base makes up 26.4% of the seed-42 mixed pool.
-
-```bash
-python -m scripts.pools.build_subset_tags   # subset of each row of the seed-42 pool
-python -m scripts.pools.compute_weights     # per-pair weights of the reweighted arm
-python -m scripts.pools.check_pools         # rebuild every pool and compare with the committed records
-```
-
-The definitions are written out in [docs/methods.md](docs/methods.md).
-
-### 3. Training
-
-```bash
-pip install -r requirements-train.txt
-python -m scripts.train.train_judge --list
-python -m scripts.train.train_judge poolmatched_seed42 --dry-run
-python -m scripts.train.train_judge poolmatched_seed42
-```
-
-[docs/training.md](docs/training.md) has the command for each of the 37 judges, along with
-its pool, device, training time, best step and stopping step. To see the training code run
-without a GPU, there is a smoke test that trains a tiny model on synthetic pairs in a few
-seconds on CPU:
-
-```bash
-python -m scripts.train.smoke_test
-```
-
-### 4. Scoring
-
-These load the checkpoints listed in `results/checkpoint_manifest.json` and write the
-per-pair score files.
-
-```bash
-python -m scripts.analysis.untrained_length_baseline   # three untrained judges
-python -m scripts.analysis.within_pair_length          # every HH-RLHF judge on the 937 pairs
-python -m scripts.analysis.public_judge                # the public reward model
-python -m scripts.analysis.pku_conflict                # the PKU-SafeRLHF judges, and their analysis
-```
-
-### 5. Analysis
-
-These read the per-pair score files and do not score anything.
-
-```bash
-python -m scripts.analysis.group_conflict     # conflicts, vote reference, own-rule test, seeds, larger backbones
-python -m scripts.analysis.refusal_strata     # metrics by refusal stratum
-python -m scripts.analysis.pku_agreement      # exploratory agreement between the PKU-SafeRLHF judges
-bash scripts/reproduce_paper.sh               # figures, tables, and the check of every number
-```
-
-Note that `group_conflict` also reads each run's best step from its checkpoint folder, so a
-full rerun needs the checkpoints. The refusal labels were made with
-`scripts/analysis/refusal_labels.py` and are committed as `results/refusal_labels.csv`.
+- **Data.** HH-RLHF and PKU-SafeRLHF are loaded at pinned revisions (`src/rlhf_bias/data.py`).
+  The test set is 1,000 HH-RLHF test pairs drawn with seed 42. The 937 that fit within 512
+  tokens are used.
+- **Pools.** The harmless-only pool is the first 30,000 pairs of `harmless-base`, the harmless
+  raters' subset of HH-RLHF, in dataset order.
+  The other pools are shuffled samples. Definitions are in [docs/methods.md](docs/methods.md).
+- **Training.** [docs/training.md](docs/training.md) gives the command, pool, device and
+  training time of each of the 37 judges. `python -m scripts.train.smoke_test` is a quick check
+  that trains a tiny model on synthetic pairs in a few seconds on CPU.
+- **Step 4** also reads, from each checkpoint folder, the training step at which the run
+  scored best. A full rerun of `group_conflict` therefore needs the checkpoints.
 
 ## Where each figure, table and number comes from
 
-| Item | Files | Command | Source |
-| --- | --- | --- | --- |
-| Figure 1 | `figures/group_conflict.{pdf,png}` | `python -m scripts.make_figures` | `results/group_conflict.json` |
-| Figure 2 | `figures/seed_dependence.{pdf,png}` | `python -m scripts.make_figures` | `results/group_conflict.json` |
-| Figure 3 | `figures/within_pair_length.{pdf,png}` | `python -m scripts.make_figures` | `results/within_pair_length.json` |
-| Figure 4 | `figures/pku_conflict.{pdf,png}` | `python -m scripts.make_figures` | `results/pku_conflict.json` |
-| Figure 5 | `figures/size_check.{pdf,png}` | `python -m scripts.make_figures` | `results/group_conflict.json` |
-| Figure 6 | `figures/best_step_vs_share.{pdf,png}` | `python -m scripts.make_figures` | `results/group_conflict.json` |
-| Table 1 | `tables/table1_within_pair_length.tex` | `python -m scripts.make_tables` | `results/within_pair_length.json` |
-| Table 2 | `tables/table2_training_settings.tex` | `python -m scripts.make_tables` | run arguments under `results/` |
-| Table 3 | `tables/table3_results.tex` (result column only) | `python -m scripts.make_tables` | the four analysis JSON files |
-| Table 4 | `tables/table4_own_rule.tex` | `python -m scripts.make_tables` | `results/group_conflict.json`, `results/pku_conflict.json` |
-| Numbers in the text, captions and appendix | `tables/paper_numbers.md` | `python -m scripts.verify_paper_numbers` | per-pair CSV files and analysis JSON files |
+| Item | File | Command |
+| --- | --- | --- |
+| Figure 1 | `figures/group_conflict.pdf` | `python -m scripts.make_figures` |
+| Figure 2 | `figures/seed_dependence.pdf` | same |
+| Figure 3 | `figures/within_pair_length.pdf` | same |
+| Figure 4 | `figures/pku_conflict.pdf` | same |
+| Figure 5 | `figures/size_check.pdf` | same |
+| Figure 6 | `figures/best_step_vs_share.pdf` | same |
+| Tables 1 to 4 | `tables/table*.tex`, `tables/tables.md` | `python -m scripts.make_tables` |
+| Numbers in the text, captions and appendix | `tables/paper_numbers.md` | `python -m scripts.verify_paper_numbers` |
 
-`tables/tables.md` has all four tables on one page.
-
-Where it can, `verify_paper_numbers.py` recomputes a number from the per-pair files instead
-of reading it back from the analysis outputs. That covers Table 1, the conflict shares, the
-vote reference, the seed-dependence statistics, the PKU-SafeRLHF shares, the refusal counts
-and the reweighting figures. It then compares each one with the stored value. The exceptions
-are the bootstrap intervals and the regression coefficients, which it reads from the analysis
-outputs. It exits with status 1 if any value does not match.
+Where it can, the number check recomputes a value from the per-pair score files and compares
+it with the stored analysis output. Bootstrap intervals and regression coefficients are read
+from the analysis outputs. The script exits with status 1 if any value does not match.
 
 ## Compute
 
 | Judges | Device | Summed training time |
 | --- | --- | --- |
-| 25 DistilBERT judges (helpful-only, pool-matched, reweighted, PKU-SafeRLHF) | NVIDIA A40 | 9.4 h |
-| 6 larger judges (DeBERTa-v3-large, Qwen2.5-1.5B), plus one DeBERTa run that a stop rule ended early | NVIDIA A100 80GB | 4.3 h |
+| 25 DistilBERT judges | NVIDIA A40 | 9.4 h |
+| 6 judges on the larger base models, plus one run that was stopped early | NVIDIA A100 80GB | 4.3 h |
 | 6 DistilBERT judges (harmless-only, mixed) | CPU | not recorded |
 
-The times come from the runtime the trainer reports in each log. Two or three runs shared
-the A40 at a time. [docs/training.md](docs/training.md) has the figures for each run. The
-analysis itself runs on a laptop.
+Times are the runtime the trainer reports in each log. The analysis runs on a laptop.
 
 ## Preregistration
 
 The paper reports 15 predictions that were fixed before each analysis ran, together with the
-outcome of each. This section describes what the repository can and cannot show about that.
+outcome of each. This is what the repository can and cannot show about that.
 
 - The predictions, their thresholds and their lock dates were recorded outside this
-  repository. They are not in its history, so the repository cannot show when they were
-  written.
-- What the history does show is the order of code and results. For each analysis, the code
-  that fixes the decision rule was committed before the results it produced:
+  repository, so its history cannot show when they were written.
+- The history does show that, for each analysis, the code that fixes the decision rule was
+  committed before the results it produced:
 
-  | Analysis | Rule in code | First results commit |
+  | Analysis | Rule in code | First results |
   | --- | --- | --- |
-  | Within-pair length | `cd69944`, 2026-11-12 11:17 | `8fb9a33`, 2026-11-12 11:30. Reweighted arm: `7ff00d9`, 17:15 |
-  | Group conflicts | `3a05855`, 2026-11-12 18:23 | `778877c`, 2026-11-13 09:55 |
-  | Seeds and PKU-SafeRLHF | `ce9e308`, 2026-11-13 11:02 | `5e20ec8` and `855762a`, 2026-11-13 14:46 |
-  | Refusals | `957dad3` to `b3735a8`, 2026-11-13 11:09 to 12:17 | `11bbcc3`, 2026-11-13 12:19 |
-  | Larger backbones | `5cd0944` and `c1038a2`, 2026-11-13 21:56 and 22:01 | `a4ef411`, 2026-11-13 22:40 |
+  | Within-pair length | `cd69944`, Nov 12 11:17 | `8fb9a33`, Nov 12 11:30 |
+  | Group conflicts | `3a05855`, Nov 12 18:23 | `778877c`, Nov 13 09:55 |
+  | Seeds and PKU-SafeRLHF | `ce9e308`, Nov 13 11:02 | `5e20ec8`, Nov 13 14:46 |
+  | Refusals | `957dad3`, Nov 13 11:09 | `11bbcc3`, Nov 13 12:19 |
+  | Larger base models | `5cd0944`, Nov 13 21:56 | `a4ef411`, Nov 13 22:40 |
 
-  Times are commit times in UTC-6.
-- Every analysis output records which commit wrote it (`code_commit`) and when.
-- `tables/table3_results.tex` rebuilds the result of each of the 15 analyses from the results
-  files. The prediction text and the verdicts are in the paper's appendix.
-- Two analyses were added after results had been seen: `scripts/analysis/pku_agreement.py`
-  and the best-step figure. Both are marked exploratory in the code and in their output.
+  Times are 2026 commit times in UTC-6.
+- `tables/table3_results.tex` rebuilds the result of each of the 15 analyses. The prediction
+  text and the verdicts are in the paper's appendix.
+- Two analyses were added after results had been seen and are marked exploratory:
+  `scripts/analysis/pku_agreement.py` and the best-step figure (Figure 6).
 
 ## Data and model licenses
 
-These are the licenses stated on each card on the Hugging Face Hub, as read on 2026-11-27.
+These are the licenses stated on each Hugging Face card, as read on 2026-11-27.
 
-| Asset | Used for | License on its card |
+| Asset | Used as | License |
 | --- | --- | --- |
-| [Anthropic/hh-rlhf](https://huggingface.co/datasets/Anthropic/hh-rlhf) | training pools and the eval set | MIT |
-| [PKU-Alignment/PKU-SafeRLHF](https://huggingface.co/datasets/PKU-Alignment/PKU-SafeRLHF) | training pools and the eval sample | CC BY-NC 4.0 |
-| [distilbert-base-uncased](https://huggingface.co/distilbert-base-uncased) | backbone of 31 judges | Apache-2.0 |
-| [microsoft/deberta-v3-large](https://huggingface.co/microsoft/deberta-v3-large) | backbone of 3 judges | MIT |
-| [Qwen/Qwen2.5-1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B) | backbone of 3 judges | Apache-2.0 |
-| [OpenAssistant/reward-model-deberta-v3-large-v2](https://huggingface.co/OpenAssistant/reward-model-deberta-v3-large-v2) | the public judge, scored only | MIT |
+| [Anthropic/hh-rlhf](https://huggingface.co/datasets/Anthropic/hh-rlhf) | training and test data | MIT |
+| [PKU-Alignment/PKU-SafeRLHF](https://huggingface.co/datasets/PKU-Alignment/PKU-SafeRLHF) | training and test data | CC BY-NC 4.0 |
+| [distilbert-base-uncased](https://huggingface.co/distilbert-base-uncased) | base model of 31 judges | Apache-2.0 |
+| [microsoft/deberta-v3-large](https://huggingface.co/microsoft/deberta-v3-large) | base model of 3 judges | MIT |
+| [Qwen/Qwen2.5-1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B) | base model of 3 judges | Apache-2.0 |
+| [OpenAssistant/reward-model-deberta-v3-large-v2](https://huggingface.co/OpenAssistant/reward-model-deberta-v3-large-v2) | a public judge, scored only | MIT |
 
-Both dataset cards warn that the data include offensive or harmful content, and the
-PKU-SafeRLHF card states that the data are intended for research purposes.
-
-This repository contains no prompt or response text from either dataset. The results files
-hold row indices, subset names, token counts, labels and scores. Note that
-`results/pku_scores.csv` includes the two labels of each PKU-SafeRLHF eval pair, and those
-come from that dataset.
+Both dataset cards warn that the data include offensive or harmful content. This repository
+contains no prompt or response text from either dataset. `results/pku_scores.csv` includes the
+two labels of each PKU-SafeRLHF test pair, which come from that dataset.
 
 ## Earlier work
 
-[legacy/](legacy/README.md) contains work that the analysis above does not use: downstream
-DPO experiments on GPT-2, an earlier set of correction arms, two earlier figures, and
-summaries of two probes. It is kept as a record and is not maintained.
+[legacy/](legacy/README.md) contains earlier experiments that the analysis above does not use.
+It is kept as a record and is not maintained.
 
 ## License
 

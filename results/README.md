@@ -3,6 +3,22 @@
 This folder contains the outputs that the paper's numbers are computed from. The tables below
 describe each file and name the script that writes it.
 
+Terms such as judge, arm, pool and conflict pair are defined in the
+[main README](../README.md#terms). Names that appear in the files:
+
+| Name | Meaning |
+| --- | --- |
+| `label`, `arm`, `seed` | A judge's name (for example `mixed_seed42`), its kind, and its training seed. |
+| chosen, rejected | The answer the raters preferred, and the other one. |
+| `margin` | Score of the chosen answer minus score of the rejected one. Positive means the judge agrees with the raters. |
+| `rlen_*`, `dlen` | Answer length in tokens, and the chosen-minus-rejected difference. |
+| `r_within` | Correlation between `margin` and `dlen` across pairs. |
+| `longer_wins_rate` | Share of pairs on which the longer answer gets the higher score. |
+| `r_pooled` | Correlation between score and length over all answers, ignoring pairs. The paper calls it the raw correlation. |
+| `h` | 1 for a harmless-type question, 0 for a helpful-type one. |
+| untrained and sibling ranges | How large an effect is for judges with no training, and for one group judge measured against the other seeds of its own group. |
+| persists | An effect persists if its 95% interval lies outside both ranges on every seed. |
+
 Some general notes:
 
 - None of these files contains prompt or response text. Pairs are identified by `row_idx`,
@@ -23,7 +39,7 @@ The figures, the tables and the numbers in the text are all built from these fil
 | `within_pair_length.json` | Within-pair length metrics. Keys: `eval` (pair counts, subset composition, rater longer-chosen rates), `bootstrap`, `repro_tolerance`, `models` (per judge: accuracy, `r_within`, `rho_within`, `longer_wins_rate`, `length_gap`, `r_pooled`, each with a 95% interval, overall and by subset, plus a reproduction check against the accuracy recorded at training time), `arms` (mean, minimum and maximum over seeds). | same two scripts |
 | `eval_subset_tags_seed42.json` | Subset of each of the 1,000 eval rows. Keys: `tags` (row index to subset), `kept_row_idx` (the 937 rows within the token limit), composition and lookup counts. | `scripts/analysis/within_pair_length.py` |
 | `group_conflict_pairs.csv` | One row per eval pair with distinct answers (931). Columns: `row_idx`, `subset`, `h` (1 for harmless-base), `dlen`, `m_help`, `p_help`, `m_harm`, `p_harm` (seed-mean margin and preference probability of the helpful-only and harmless-only judges), `conflict_main`, `conflict_any`. | `scripts/analysis/group_conflict.py` |
-| `group_conflict.json` | Group-conflict analysis. Keys: `pairs`, `roles`, `conflicts`, `pool_harmless_share`, `c1` (share of conflicts on which each pooled judge sides with the helpful group), `c2` (reference rules: routed, vote, best fit), `c3` (own-rule regression: coefficients, untrained and sibling ranges, persists verdicts, with and without refusal terms), `c4`, `seed_dependence` (per-seed shares, Cochran's Q, split pairs, best steps, Spearman test), `public_model`, `backbones` (the conflict test for DeBERTa-v3-large and Qwen2.5-1.5B), `group_model_accuracy`, `size_check`, `best_step_vs_share`. | `scripts/analysis/group_conflict.py` |
+| `group_conflict.json` | Group-conflict analysis. Keys: `pairs`, `roles`, `conflicts`, `pool_harmless_share`, `c1` (share of conflicts on which each pooled judge sides with the helpful group), `c2` (reference rules: routed, vote, best fit), `c3` (own-rule regression: coefficients, untrained and sibling ranges, persists verdicts, with and without refusal terms), `c4`, `seed_dependence` (per-seed shares, Cochran's Q, split pairs, best steps, Spearman test), `public_model`, `backbones` (the conflict test repeated on the two larger base models, DeBERTa-v3-large and Qwen2.5-1.5B), `group_model_accuracy`, `size_check`, `best_step_vs_share`. | `scripts/analysis/group_conflict.py` |
 | `pku_scores.csv` | One row per PKU-SafeRLHF judge and eval pair. Columns: `label`, `mode`, `seed`, `row_idx`, `rlen_0`, `rlen_1`, `y_better`, `y_safer` (+1 if that label picks response 1, else -1), `score_0`, `score_1`. 12 judges, 999 pairs each. | `scripts/analysis/pku_conflict.py` |
 | `pku_conflict.json` | Label-conflict analysis on PKU-SafeRLHF. Keys: `pairs`, `roles`, `models`, `p_c1` (share of conflict pairs on which each judge sides with the helpfulness label, by training label, and the weighted vote), `p_c3` (own-rule regression), `longer_wins_on_conflicts`, `train_pool_overlap` (the same statistics for eval prompts seen and unseen in the training pool, with the row lists), `eval`. | `scripts/analysis/pku_conflict.py` |
 | `pku_agreement.json` | Exploratory. Agreement between the single-label judges on conflict pairs, and whose pick the pooled judges and the vote share where they differ. Keys: `exploratory`, `inputs`, `definitions`, `pairs`, `single_label_judges`, `on_conflicts_where_single_label_picks_differ`, `on_all_conflicts`, `cross_check_with_pku_conflict_json`. | `scripts/analysis/pku_agreement.py` |
@@ -62,14 +78,14 @@ come from the batch runners in `scripts/train/` and from the training runs thems
 
 | File pattern | Contents |
 | --- | --- |
-| `run_args_<run>.json` | The arguments a run recorded about itself: pool, seed, backbone and revision, batch sizes, stop rule, library versions, GPU, stopping step, best step, eval accuracy, and the full training arguments. |
+| `run_args_<run>.json` | The arguments a run recorded about itself: pool, seed, base model and its revision, batch sizes, stop rule, library versions, GPU, stopping step, best step, eval accuracy, and the full training arguments. |
 | `train_<run>.log` | The run's training output: progress, the loss and eval metrics at each logging step, the final summary. |
 | `eval_<run>.log` | Output of the scoring run that followed training (retrain, helpful and poolmatched_extra batches). |
 | `runner.log`, `runner_stdout*.txt` | The batch runner's own log: environment setup, launch and finish time of each run, failures and retries. |
 | `environment.txt` | Date, Python, torch, CUDA and GPU of the batch, key package versions, and sha256 of the code files used. |
 | `max_parallel` | How many runs the batch trained at a time. |
 | `retrain_logs/by_step.log` | Output of `score_retrain_by_step.py`. |
-| `deberta_logs/queue_remaining.sh` | The script that launched the two harmless-pool reruns of the larger backbones. |
+| `deberta_logs/queue_remaining.sh` | The script that launched the two harmless-pool reruns on the larger base models. |
 | `qwen15b_logs/padding_check*.log`, `padding_check_first_attempt.json` | Output of the padding check, including a first attempt that compared scores under TF32. |
 | `qwen15b_logs/aborted_start_*`, `runner_stdout_first_attempt.txt`, `runner_stdout_before_relaunch.txt` | Records of a start that was aborted before training and of the relaunch. |
 

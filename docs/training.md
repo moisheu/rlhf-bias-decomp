@@ -6,6 +6,10 @@ The same information is in `configs/judges.json`.
 Nothing in this repository needs retraining to reproduce the paper's numbers. This page records how
 each of the 37 trained judges was produced and what it cost.
 
+A judge is a reward model. An arm is a kind of judge, defined by its training pool. These and other
+terms are defined in the [README](../README.md#terms). The headings below name each judge's base
+model, the pretrained model it was fine-tuned from.
+
 ## Setup
 
 Training used the versions in `requirements-train.txt` (Python 3.12.3, torch 2.8.0 with CUDA 12.8).

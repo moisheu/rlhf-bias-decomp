@@ -11,7 +11,7 @@ Length is the token count of the response text only, the text after the final
     dl = tok_len(chosen response) - tok_len(rejected response)
 
 The two transcripts of a pair share one prompt, so the response-only difference equals the
-full-sequence difference. Every judge, whatever its backbone, is reported against this one
+full-sequence difference. Every judge, whatever its base model, is reported against this one
 length unit.
 
 Implemented in `build_eval_records` (scoring module) and in `response_token_dl`

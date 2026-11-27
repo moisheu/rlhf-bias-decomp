@@ -5,7 +5,7 @@ and is not maintained.
 
 | Folder | Contents |
 | --- | --- |
-| `dpo/` | Downstream DPO experiments on GPT-2: data preparation, relabeling with a reward model, SFT and DPO training, generation and a summary. `dpo/results/` holds the summary and the two label masks. |
+| `dpo/` | Experiments with direct preference optimization (DPO) on GPT-2: data preparation, relabeling with a reward model, supervised fine-tuning, DPO training, generation and a summary. `dpo/results/` holds the summary and the two label masks. |
 | `phase3_arms/` | Runner and summary scripts for an earlier set of correction arms (reweighting, symmetric loss, both combined). Those checkpoints no longer exist. `phase3_arms/results/` holds their recorded length correlations. |
 | `figures/` | Two earlier figures and the scripts that draw them from results files. |
 | `results/` | Summaries of a framing probe and of a position-bias probe on SHP. |
