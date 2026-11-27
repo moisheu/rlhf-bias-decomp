@@ -89,10 +89,13 @@ configs/           one entry per trained judge
 results/           per-pair scores, analysis outputs, run arguments and logs
 figures/, tables/  the six figures and four tables, and the list of checked numbers
 docs/              methods notes and the training guide
+tests/             pytest suite on synthetic data
 legacy/            earlier work that the analysis does not use
 ```
 
 [results/README.md](results/README.md) describes each results file.
+
+To run the tests: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
 ## Pipeline
 

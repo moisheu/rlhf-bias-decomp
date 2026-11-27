@@ -1,0 +1,3 @@
+# Test dependencies, on top of requirements.txt.
+# The smoke training test also needs trl and accelerate from requirements-train.txt and is skipped without them.
+pytest==9.2.0
