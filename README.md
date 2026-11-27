@@ -1,6 +1,5 @@
 # rlhf-bias-decomp
 
-<!-- OPENING SUMMARY. Skeleton draft, to be rewritten by the author. -->
 Code and results for a study of what a reward model learns when its preference data pools
 rater groups that followed different instructions.
 
@@ -9,7 +8,6 @@ that nobody chose. This repository trains reward models on each group alone and 
 finds the test pairs where the two single-group models prefer different answers, and measures
 whose answer the pooled model picks. It does this on HH-RLHF, where each group rated its own
 kind of question, and on PKU-SafeRLHF, where every pair carries both labels.
-<!-- END OPENING SUMMARY -->
 
 ![Share of conflict pairs on which each pooled judge sides with the helpful group](figures/group_conflict.png)
 
